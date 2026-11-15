@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#05070d">
-  <title>Accuracy · BetterTradingAgents</title>
+  <title>Précision · BetterTradingAgents</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -15,16 +15,16 @@
   <link rel="stylesheet" href="/static/css/accuracy.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content">Aller au contenu</a>
   <div class="container">
     <header>
       <div class="brand">
-        <a href="/" class="logo-home" aria-label="Go to BetterTradingAgents home">
+        <a href="/" class="logo-home" aria-label="Aller à l'accueil de BetterTradingAgents">
           <img src="/static/logo.png" alt="" class="logo-img">
         </a>
         <div>
-          <h1>Accuracy</h1>
-          <p class="tagline">Past calls vs what the market did</p>
+          <h1>Précision</h1>
+          <p class="tagline">Signaux passés vs ce que le marché a fait</p>
         </div>
       </div>
 <!--@nav-->
@@ -33,44 +33,44 @@
     <main id="main-content" tabindex="-1">
       <section class="accuracy-intro" aria-labelledby="accuracy-heading">
         <div>
-          <span class="eyebrow">Graded automatically</span>
-          <h2 id="accuracy-heading" tabindex="-1">Past calls vs the market</h2>
-          <p>Every call is graded after its window closes: what the stock returned, what SPY returned over the same days, and the verdict by the app's own rule. Right and wrong are decided by the same edges the reflections use, and small samples stay labeled: read n=3 as a curiosity, not a statistic.</p>
+          <span class="eyebrow">Évalué automatiquement</span>
+          <h2 id="accuracy-heading" tabindex="-1">Signaux passés vs marché</h2>
+          <p>Chaque signal est évalué à la clôture de sa fenêtre : le rendement de l'action, celui du SPY sur les mêmes jours, et le verdict selon la règle de l'application. Juste et faux sont décidés avec les mêmes seuils que ceux des réflexions, et les petits échantillons restent signalés : lisez n=3 comme une curiosité, pas comme une statistique.</p>
         </div>
       </section>
 
-      <p id="accuracy-status" class="accuracy-status" role="status" aria-live="polite">Loading the accuracy report…</p>
+      <p id="accuracy-status" class="accuracy-status" role="status" aria-live="polite">Chargement du rapport de précision…</p>
 
       <details class="grading-explainer" open>
-        <summary>How calls are graded</summary>
+        <summary>Comment les signaux sont évalués</summary>
         <ul>
-          <li>A call is graded once its <span class="horizon-fill">window</span> closes: entry is the first close on/after the call date, exit the last close inside the window, and SPY is graded over the same days. The window follows the run's outlook: the next session for day trades, five trading days for short term, about a month for long term.</li>
-          <li><strong>BUY and SELL</strong> are right or wrong by alpha vs SPY beyond ±1%; inside that band they are neutral. <strong>HOLD</strong> is right when the stock slides more than 2% (standing aside saved money), wrong when it gains more than 2% (a missed gain), neutral in between.</li>
-          <li>Hit rate counts decisive calls only; neutrals stay visible as their own count. A repeated analysis of the same call on the same day counts once, so re-runs cannot multiply one outcome.</li>
+          <li>Un signal est évalué une fois que sa <span class="horizon-fill">fenêtre</span> clôt : l'entrée est la première clôture à partir de la date du signal, la sortie la dernière clôture dans la fenêtre, et le SPY est évalué sur les mêmes jours. La fenêtre suit l'horizon de l'analyse : la séance suivante en day trading, cinq séances en court terme, environ un mois en long terme.</li>
+          <li><strong>ACHETER et VENDRE</strong> sont justes ou faux selon l'alpha face au SPY au-delà de ±1 % ; dans cette plage, ils sont neutres. <strong>CONSERVER</strong> est juste quand l'action recule de plus de 2 % (rester à l'écart a fait économiser), faux quand elle gagne plus de 2 % (un gain manqué), neutre entre les deux.</li>
+          <li>Le taux de réussite ne compte que les signaux tranchés ; les neutres restent visibles à part. Une analyse répétée du même signal le même jour ne compte qu'une fois, pour qu'une relance ne multiplie pas un résultat.</li>
         </ul>
       </details>
 
       <p id="accuracy-small-sample" class="accuracy-small-sample hidden"></p>
 
-      <section id="accuracy-aggregates" class="accuracy-aggregates hidden" aria-label="Aggregates by decision"></section>
+      <section id="accuracy-aggregates" class="accuracy-aggregates hidden" aria-label="Agrégats par décision"></section>
 
-      <section id="accuracy-visuals" class="accuracy-visuals hidden" aria-label="Per-signal outcomes and per-call dispersion"></section>
+      <section id="accuracy-visuals" class="accuracy-visuals hidden" aria-label="Résultats par signal et dispersion par appel"></section>
 
       <p id="accuracy-per-signal" class="accuracy-per-signal hidden"></p>
       <p id="accuracy-slides" class="accuracy-slides hidden"></p>
       <p id="accuracy-pending" class="accuracy-pending hidden"></p>
 
-      <section id="accuracy-table-card" class="card table-wrap hidden" aria-label="Graded decisions">
+      <section id="accuracy-table-card" class="card table-wrap hidden" aria-label="Décisions évaluées">
         <table id="accuracy-table">
-          <caption>Graded decisions, newest first</caption>
+          <caption>Décisions évaluées, plus récentes d'abord</caption>
           <thead>
             <tr>
               <th scope="col">Ticker</th>
               <th scope="col">Date</th>
-              <th scope="col">Call</th>
-              <th scope="col" class="num">Confidence</th>
-              <th scope="col" class="num">Entry</th>
-              <th scope="col" class="num">Realized</th>
+              <th scope="col">Signal</th>
+              <th scope="col" class="num">Confiance</th>
+              <th scope="col" class="num">Entrée</th>
+              <th scope="col" class="num">Réalisé</th>
               <th scope="col" class="num">SPY</th>
               <th scope="col" class="num">Alpha</th>
               <th scope="col">Verdict</th>
@@ -81,9 +81,9 @@
       </section>
 
       <div id="accuracy-empty" class="accuracy-empty hidden">
-        <strong>No graded calls yet</strong>
-        <p>Calls appear here once their window closes and the outcome is graded.</p>
-        <a href="/" class="secondary-btn">Start an analysis</a>
+        <strong>Aucun signal évalué pour l'instant</strong>
+        <p>Les signaux apparaissent ici une fois leur fenêtre close et leur résultat évalué.</p>
+        <a href="/" class="secondary-btn">Démarrer une analyse</a>
       </div>
     </main>
   </div>

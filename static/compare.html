@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#05070d">
-  <title>Compare · BetterTradingAgents</title>
+  <title>Comparer · BetterTradingAgents</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -15,16 +15,16 @@
   <link rel="stylesheet" href="/static/css/compare.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content">Aller au contenu</a>
   <div class="container">
     <header>
       <div class="brand">
-        <a href="/" class="logo-home" aria-label="Go to BetterTradingAgents home">
+        <a href="/" class="logo-home" aria-label="Aller à l'accueil de BetterTradingAgents">
           <img src="/static/logo.png" alt="" class="logo-img">
         </a>
         <div>
-          <h1>Compare</h1>
-          <p class="tagline">Up to three decisions, same rows</p>
+          <h1>Comparer</h1>
+          <p class="tagline">Jusqu'à trois décisions, mêmes lignes</p>
         </div>
       </div>
 <!--@nav-->
@@ -33,39 +33,39 @@
     <main id="main-content" tabindex="-1">
       <section class="compare-intro" aria-labelledby="compare-heading">
         <div>
-          <span class="eyebrow">Shareable view</span>
+          <span class="eyebrow">Vue partageable</span>
           <h2 id="compare-heading" tabindex="-1">Compare decisions</h2>
-          <p>The selection lives in the page address: refresh or share the link and the same columns come back. Every chart fact and call value is also listed as text.</p>
+          <p>La sélection est stockée dans l'adresse de la page : actualisez ou partagez le lien et les mêmes colonnes reviennent. Chaque donnée du graphique et chaque valeur de signal est aussi listée en texte.</p>
         </div>
         <div class="compare-toolbar">
-          <button id="clear-compare" class="danger-btn" type="button">Clear</button>
+          <button id="clear-compare" class="danger-btn" type="button">Effacer</button>
         </div>
       </section>
 
       <div class="card compare-add-card">
         <div class="compare-add-row">
-          <label for="add-run">Run
+          <label for="add-run">Lancer
             <select id="add-run"></select>
           </label>
           <label for="add-ticker">Ticker
             <select id="add-ticker"></select>
           </label>
-          <button id="add-compare" class="add-btn" type="button">Add to compare</button>
+          <button id="add-compare" class="add-btn" type="button">Ajouter à la comparaison</button>
         </div>
-        <p class="hint" id="add-hint">Compare up to three decisions.</p>
+        <p class="hint" id="add-hint">Comparez jusqu'à trois décisions.</p>
       </div>
 
       <section class="changed-lead hidden" id="changed-lead" aria-labelledby="changed-title">
-        <h3 id="changed-title">What changed</h3>
+        <h3 id="changed-title">Ce qui a changé</h3>
         <div id="changed-blocks"></div>
       </section>
 
-      <p id="compare-status" class="compare-status" role="status" aria-live="polite">Loading comparison…</p>
-      <section id="compare-list" class="compare-list" aria-label="Compared decisions"></section>
+      <p id="compare-status" class="compare-status" role="status" aria-live="polite">Chargement de la comparaison…</p>
+      <section id="compare-list" class="compare-list" aria-label="Décisions comparées"></section>
       <div id="compare-empty" class="compare-empty hidden">
-        <strong>No decisions selected</strong>
-        <p>Use <strong>Compare</strong> on a finished result or run, or add one above.</p>
-        <a href="/history" class="secondary-btn">Open run history</a>
+        <strong>Aucune décision sélectionnée</strong>
+        <p>Utiliser <strong>Comparer</strong> sur un résultat ou une analyse terminée, ou ajoutez-en un ci-dessus.</p>
+        <a href="/history" class="secondary-btn">Ouvrir l'historique</a>
       </div>
     </main>
   </div>

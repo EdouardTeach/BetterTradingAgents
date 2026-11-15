@@ -22,7 +22,13 @@ class TaskSpec:
 def agent_instructions(role: str, goal: str, backstory: str) -> str:
     """System prompt for one agent, keeping the role/goal/backstory split the
     framework used to format for us."""
-    return f"You are {role}.\n\n{backstory}\n\nYour goal: {goal}"
+    return (
+        f"You are {role}.\n\n{backstory}\n\nYour goal: {goal}\n\n"
+        "LANGUAGE: Write all your analysis and answers in French. "
+        "Keep tickers, numbers, and any structured keywords or field names "
+        "(e.g. bullish/bearish/neutral, BUY/HOLD/SELL, JSON keys) exactly "
+        "as requested, untranslated."
+    )
 
 VALID_SIGNALS = {
     "bullish",

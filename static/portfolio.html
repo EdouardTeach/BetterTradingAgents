@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#05070d">
-  <title>Portfolio · BetterTradingAgents</title>
+  <title>Portefeuille · BetterTradingAgents</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -15,16 +15,16 @@
   <link rel="stylesheet" href="/static/css/portfolio.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content">Aller au contenu</a>
   <div class="container">
     <header>
       <div class="brand">
-        <a href="/" class="logo-home" aria-label="Go to BetterTradingAgents home">
+        <a href="/" class="logo-home" aria-label="Aller à l'accueil de BetterTradingAgents">
           <img src="/static/logo.png" alt="" class="logo-img">
         </a>
         <div>
-          <h1>Portfolio</h1>
-          <p class="tagline">Your holdings · paper trades</p>
+          <h1>Portefeuille</h1>
+          <p class="tagline">Vos positions · ordres simulés</p>
         </div>
       </div>
 <!--@nav-->
@@ -32,16 +32,16 @@
 
     <main id="main-content" tabindex="-1">
     <p class="hint hidden" id="paper-connect-hint">
-      Connect a free <strong>Alpaca paper</strong> account to make this page live: your decisions
+      Connect a free <strong>Alpaca simulé</strong> account to make this page live: your decisions
       become tradeable simulated orders, and this portfolio tracks what they actually did.
-      Add your <code>ALPACA_API_KEY_ID</code> and <code>ALPACA_API_SECRET_KEY</code> (and enable
-      <code>ALPACA_TRADING_ENABLED</code>) on the <a href="/settings">Settings page</a>; they apply
+      Add your <code>ALPACA_API_KEY_ID</code> et <code>ALPACA_API_SECRET_KEY</code> (and enable
+      <code>ALPACA_TRADING_ENABLED</code>) sur la <a href="/settings">Page des paramètres</a>; they apply
       immediately, no restart.
     </p>
     <div class="paper-takeover hidden" id="paper-takeover" role="note">
-      <strong>This portfolio is your Alpaca paper account.</strong>
+      <strong>Ce portefeuille est votre compte Alpaca simulé.</strong>
       <span>The summary, curve, positions, and orders below are paper numbers; paper fills are a
-        <a href="https://docs.alpaca.markets/us/docs/paper-trading" target="_blank" rel="noopener noreferrer">simulation, not live-trading proof<span aria-hidden="true"> ↗</span><span class="sr-only"> (opens in a new tab)</span></a>.</span>
+        <a href="https://docs.alpaca.markets/us/docs/paper-trading" target="_blank" rel="noopener noreferrer">simulation, pas une preuve de performance en conditions réelles<span aria-hidden="true"> ↗</span><span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a>.</span>
       <span id="paper-killswitch" class="killswitch-note hidden" role="status">
         Submissions are disabled (ALPACA_TRADING_ENABLED); account reads still work.
       </span>
@@ -49,50 +49,50 @@
     </div>
 
     <div class="summary-grid hidden" id="paper-summary">
-      <div class="summary-card" title="Cash in the Alpaca paper account"><div class="sc-label">Cash (paper)</div><div class="sc-value" id="pc-cash">…</div></div>
-      <div class="summary-card" title="Open paper positions at live prices"><div class="sc-label">Positions value</div><div class="sc-value" id="pc-value">…</div></div>
-      <div class="summary-card" title="Cash + positions value"><div class="sc-label">Equity</div><div class="sc-value" id="pc-equity">…</div></div>
-      <div class="summary-card" title="Equity change since the previous close"><div class="sc-label">Last P&L</div><div class="sc-value" id="pc-pnl">…</div></div>
-      <div class="summary-card" title="The local equity high-water mark the drawdown brake compares against; reset it after a deposit or withdrawal"><div class="sc-label">Drawdown baseline</div><div class="sc-value" id="pc-hwm">…</div><button class="secondary-btn" id="pc-hwm-reset" type="button" hidden>Reset to equity</button></div>
+      <div class="summary-card" title="Liquidités du compte Alpaca simulé"><div class="sc-label">Liquidités (simulation)</div><div class="sc-value" id="pc-cash">…</div></div>
+      <div class="summary-card" title="Positions simulées ouvertes aux prix en direct"><div class="sc-label">Valeur des positions</div><div class="sc-value" id="pc-value">…</div></div>
+      <div class="summary-card" title="Liquidités + valeur des positions"><div class="sc-label">Valeur du compte</div><div class="sc-value" id="pc-equity">…</div></div>
+      <div class="summary-card" title="Variation de la valeur du compte depuis la dernière clôture"><div class="sc-label">Dernier P&L</div><div class="sc-value" id="pc-pnl">…</div></div>
+      <div class="summary-card" title="Le plus haut de valeur du compte auquel le frein de drawdown se compare ; réinitialisez-le après un dépôt ou un retrait"><div class="sc-label">Référence du drawdown</div><div class="sc-value" id="pc-hwm">…</div><button class="secondary-btn" id="pc-hwm-reset" type="button" hidden>Réinitialiser sur la valeur du compte</button></div>
     </div>
     <p id="paper-status" class="page-status hidden" role="status" aria-live="polite"></p>
 
     <div class="card table-wrap portfolio-table hidden" id="automation-card" aria-labelledby="automation-heading">
       <div class="card-heading">
-        <h2 id="automation-heading">Automated trading sessions</h2>
-        <span class="status-chip muted" id="automation-state">Off</span>
-        <button id="automation-toggle" class="secondary-btn" type="button">Enable</button>
-        <button id="automation-run" class="secondary-btn" type="button">Run session now</button>
-        <span class="status-chip ok hidden" id="notify-state" role="status" title="Desktop notifications are on for finished sessions; click to turn them off">Notifications on</span>
-        <button id="notify-enable" class="secondary-btn hidden" type="button" title="Get a desktop notification when a session finishes">Enable notifications</button>
+        <h2 id="automation-heading">Sessions de trading automatisées</h2>
+        <span class="status-chip muted" id="automation-state">Désactivé</span>
+        <button id="automation-toggle" class="secondary-btn" type="button">Activer</button>
+        <button id="automation-run" class="secondary-btn" type="button">Lancer une session maintenant</button>
+        <span class="status-chip ok hidden" id="notify-state" role="status" title="Les notifications de bureau sont activées pour les sessions terminées ; cliquez pour les désactiver">Notifications activées</span>
+        <button id="notify-enable" class="secondary-btn hidden" type="button" title="Recevoir une notification de bureau à la fin d'une session">Activer les notifications</button>
       </div>
       <p class="hint" id="automation-config"></p>
       <p class="page-status" id="automation-warn" role="status" aria-live="polite"></p>
       <div class="table-wrap table-scroll">
         <table class="stack" id="automation-table">
-          <caption class="sr-only">Recent automated sessions</caption>
+          <caption class="sr-only">Sessions automatisées récentes</caption>
           <thead>
             <tr>
-              <th>Started</th>
-              <th>Result</th>
-              <th>Decisions</th>
-              <th>Orders</th>
-              <th>Run</th>
+              <th>Démarré</th>
+              <th>Résultat</th>
+              <th>Décisions</th>
+              <th>Ordres</th>
+              <th>Lancer</th>
             </tr>
           </thead>
           <tbody id="automation-body"></tbody>
         </table>
       </div>
-      <p class="empty-note hidden" id="automation-empty">No sessions yet. Enable autopilot or run one now.</p>
+      <p class="empty-note hidden" id="automation-empty">Aucune session pour l'instant. Activez le pilote automatique ou lancez-en une.</p>
     </div>
 
     <section id="equity-card" class="card hidden" aria-labelledby="equity-heading">
-      <div class="card-heading"><h2 id="equity-heading">Paper equity, last month</h2><span class="muted" id="equity-note"></span></div>
+      <div class="card-heading"><h2 id="equity-heading">Valeur du compte simulé, dernier mois</h2><span class="muted" id="equity-note"></span></div>
       <div id="equity-chart" class="equity-chart"></div>
-      <details class="equity-table-holder"><summary>Equity values as text</summary>
+      <details class="equity-table-holder"><summary>Valeurs du compte en texte</summary>
         <table class="stack" id="equity-table">
-          <caption class="sr-only">Paper account equity by day</caption>
-          <thead><tr><th scope="col">Date</th><th scope="col" class="num">Equity</th></tr></thead>
+          <caption class="sr-only">Valeur du compte simulé par jour</caption>
+          <thead><tr><th scope="col">Date</th><th scope="col" class="num">Valeur du compte</th></tr></thead>
           <tbody id="equity-tbody"></tbody>
         </table>
       </details>
@@ -100,69 +100,69 @@
 
     <div class="card table-wrap portfolio-table hidden" id="paper-positions-card">
       <div class="card-heading">
-        <h2>Open paper positions</h2>
-        <button id="download-csv" class="secondary-btn hidden" type="button" aria-label="Download the paper positions as CSV">Download CSV</button>
+        <h2>Positions simulées ouvertes</h2>
+        <button id="download-csv" class="secondary-btn hidden" type="button" aria-label="Télécharger les positions simulées en CSV">Télécharger en CSV</button>
       </div>
       <div class="table-wrap table-scroll">
         <table class="stack" id="paper-positions-table">
-          <caption class="sr-only">Open paper positions in the Alpaca paper account</caption>
+          <caption class="sr-only">Positions simulées ouvertes dans le compte Alpaca simulé</caption>
           <thead>
             <tr>
               <th>Ticker</th>
-              <th class="num">Qty</th>
-              <th class="num">Avg entry</th>
-              <th class="num">Current</th>
-              <th class="num">Value</th>
-              <th class="num">Unrealized P&L</th>
+              <th class="num">Qté</th>
+              <th class="num">Prix d'entrée moyen</th>
+              <th class="num">Actuel</th>
+              <th class="num">Valeur</th>
+              <th class="num">P&L latent</th>
               <th class="num">P&L %</th>
             </tr>
           </thead>
           <tbody id="paper-positions-body"></tbody>
         </table>
       </div>
-      <p class="empty-note hidden" id="paper-empty-note">No open paper positions yet. BUY decisions on the analysis page offer a paper order.</p>
+      <p class="empty-note hidden" id="paper-empty-note">Aucune position simulée ouverte. Les décisions ACHETER de la page d'analyse proposent un ordre simulé.</p>
     </div>
 
     <div class="card table-wrap portfolio-table hidden" id="orders-card" aria-labelledby="orders-heading">
       <div class="card-heading">
-        <h2 id="orders-heading">Orders placed here (Alpaca paper)</h2>
+        <h2 id="orders-heading">Ordres passés ici (Alpaca simulé)</h2>
       </div>
       <div class="table-wrap table-scroll">
         <table class="stack" id="orders-table">
-          <caption class="sr-only">Orders placed here (Alpaca paper)</caption>
+          <caption class="sr-only">Ordres passés ici (Alpaca simulé)</caption>
           <thead>
             <tr>
-              <th>Placed</th>
+              <th>Passé</th>
               <th>Ticker</th>
-              <th>Side</th>
-              <th class="num">Shares</th>
-              <th class="num">Notional</th>
-              <th>Status</th>
-              <th class="num">Filled avg price</th>
-              <th>Decision</th>
+              <th>Sens</th>
+              <th class="num">Actions</th>
+              <th class="num">Montant</th>
+              <th>Statut</th>
+              <th class="num">Prix moyen d'exécution</th>
+              <th>Décision</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody id="orders-body"></tbody>
         </table>
       </div>
-      <p class="empty-note hidden" id="orders-empty">No orders yet. Paper orders are placed from a finished decision's result card.</p>
+      <p class="empty-note hidden" id="orders-empty">Aucun ordre pour l'instant. Les ordres simulés se passent depuis la carte résultat d'une décision terminée.</p>
     </div>
 
     <div class="card table-wrap portfolio-table hidden" id="perf-card" aria-labelledby="perf-heading">
       <div class="card-heading">
-        <h2 id="perf-heading">Performance since fill (paper orders vs SPY)</h2>
+        <h2 id="perf-heading">Performance depuis l'exécution (ordres simulés vs SPY)</h2>
       </div>
       <div class="table-wrap table-scroll">
         <table class="stack" id="perf-table">
-          <caption class="sr-only">Performance since fill (paper orders vs SPY)</caption>
+          <caption class="sr-only">Performance depuis l'exécution (ordres simulés vs SPY)</caption>
           <thead>
             <tr>
               <th>Ticker</th>
-              <th>Placed</th>
-              <th class="num">Fill price</th>
-              <th class="num">Now</th>
-              <th class="num">Return</th>
+              <th>Passé</th>
+              <th class="num">Prix d'exécution</th>
+              <th class="num">Maintenant</th>
+              <th class="num">Rendement</th>
               <th class="num">SPY</th>
               <th class="num">Alpha</th>
             </tr>
@@ -170,7 +170,7 @@
           <tbody id="perf-body"></tbody>
         </table>
       </div>
-      <p class="empty-note hidden" id="perf-empty">No filled order has a measurable window yet.</p>
+      <p class="empty-note hidden" id="perf-empty">Aucun ordre exécuté n'a encore de fenêtre mesurable.</p>
     </div>
     </main>
   </div>

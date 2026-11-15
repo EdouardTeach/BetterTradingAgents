@@ -17,3 +17,4 @@ backtests/*.db
 gui-test-screenshots/
 
 .zcode
+prompts.txt

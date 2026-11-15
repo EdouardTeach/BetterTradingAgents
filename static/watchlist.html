@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#05070d">
-  <title>Watchlist · BetterTradingAgents</title>
+  <title>Liste de suivi · BetterTradingAgents</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -15,16 +15,16 @@
   <link rel="stylesheet" href="/static/css/watchlist.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  <a class="skip-link" href="#main-content">Aller au contenu</a>
   <div class="container">
     <header>
       <div class="brand">
-        <a href="/" class="logo-home" aria-label="Go to BetterTradingAgents home">
+        <a href="/" class="logo-home" aria-label="Aller à l'accueil de BetterTradingAgents">
           <img src="/static/logo.png" alt="" class="logo-img">
         </a>
         <div>
-          <h1>Watchlist</h1>
-          <p class="tagline">Saved tickers · decision-change tracking</p>
+          <h1>Liste de suivi</h1>
+          <p class="tagline">Tickers enregistrés · suivi des changements de décision</p>
         </div>
       </div>
 <!--@nav-->
@@ -33,44 +33,44 @@
     <main id="main-content" tabindex="-1">
       <section class="watch-intro" aria-labelledby="watch-heading">
         <div>
-          <span class="eyebrow">Manual refresh only</span>
-          <h2 id="watch-heading" tabindex="-1">Watched tickers</h2>
-          <p>Save a result to track its next call. Reanalyze when you want; this page never runs on a schedule.</p>
+          <span class="eyebrow">Actualisation manuelle uniquement</span>
+          <h2 id="watch-heading" tabindex="-1">Tickers suivis</h2>
+          <p>Enregistrez un résultat pour suivre son prochain signal. Relancez l'analyse quand vous voulez ; cette page ne s'exécute jamais automatiquement.</p>
         </div>
         <div class="watch-toolbar">
-          <button id="refresh-watchlist" class="secondary-btn" type="button">Refresh</button>
-          <button id="clear-watchlist" class="danger-btn" type="button">Clear all</button>
+          <button id="refresh-watchlist" class="secondary-btn" type="button">Actualiser</button>
+          <button id="clear-watchlist" class="danger-btn" type="button">Tout effacer</button>
         </div>
       </section>
 
       <div class="card watch-add-card">
-        <label for="watch-ticker">Add a ticker</label>
+        <label for="watch-ticker">Ajouter un ticker</label>
         <div class="watch-add-row">
-          <input id="watch-ticker" placeholder="e.g. NVDA" maxlength="10" autocomplete="off" spellcheck="false" aria-label="Ticker to watch">
-          <input id="watch-note" placeholder="Optional note" maxlength="500" aria-label="Optional note">
-          <button id="watch-add-btn" class="add-btn" type="button">Watch</button>
+          <input id="watch-ticker" placeholder="ex. NVDA" maxlength="10" autocomplete="off" spellcheck="false" aria-label="Ticker à suivre">
+          <input id="watch-note" placeholder="Note facultative" maxlength="500" aria-label="Note facultative">
+          <button id="watch-add-btn" class="add-btn" type="button">Suivre</button>
         </div>
-        <p class="hint">Or use <strong>Save to watchlist</strong> on any finished result card.</p>
+        <p class="hint">Ou utilisez <strong>Enregistrer dans la liste de suivi</strong> sur n'importe quelle carte de résultat terminée.</p>
       </div>
 
       <div class="watch-actions card hidden" id="bulk-card">
         <label class="watch-select-all">
           <input type="checkbox" id="select-all">
-          <span>Select all</span>
+          <span>Tout sélectionner</span>
         </label>
         <div class="watch-bulk-btns">
-          <button id="analyze-selected" class="add-btn" type="button">Analyze selected</button>
-          <button id="analyze-all" class="secondary-btn" type="button">Analyze all</button>
+          <button id="analyze-selected" class="add-btn" type="button">Analyser la sélection</button>
+          <button id="analyze-all" class="secondary-btn" type="button">Tout analyser</button>
         </div>
         <p class="hint" id="bulk-hint"></p>
       </div>
 
-      <p id="watch-status" class="watch-status" role="status" aria-live="polite">Loading watchlist…</p>
-      <section id="watch-list" class="watch-list" aria-label="Watched tickers"></section>
+      <p id="watch-status" class="watch-status" role="status" aria-live="polite">Chargement de la liste de suivi…</p>
+      <section id="watch-list" class="watch-list" aria-label="Tickers suivis"></section>
       <div id="watch-empty" class="watch-empty hidden">
-        <strong>Nothing on the watchlist</strong>
-        <p>Save a result from an analysis, or add a ticker above.</p>
-        <a href="/" class="secondary-btn">Start an analysis</a>
+        <strong>Rien dans la liste de suivi</strong>
+        <p>Enregistrez un résultat d'analyse, ou ajoutez un ticker ci-dessus.</p>
+        <a href="/" class="secondary-btn">Démarrer une analyse</a>
       </div>
     </main>
   </div>
