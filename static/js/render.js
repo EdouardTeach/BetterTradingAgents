@@ -476,7 +476,7 @@ export function renderResultCard(analysis) {
       </div>
     </div>
 <div class="teacher economists">
-  <button class="chat-toggle teacher-toggle" id="economists-toggle-${ticker}" type="button" aria-expanded="false" aria-controls="economists-panel-${ticker}"><span class="chat-toggle-icon" aria-hidden="true">🏛️</span>Débat d’économistes</button>
+  <button class="chat-toggle teacher-toggle" id="economists-toggle-${ticker}" type="button" aria-expanded="false" aria-controls="economists-panel-${ticker}"><span class="chat-toggle-icon" aria-hidden="true">⚖️</span>Prudent vs Offensif</button>
   <div class="teacher-panel" id="economists-panel-${ticker}" hidden>
     <div class="teacher-body" id="economists-body-${ticker}" aria-live="polite"></div>
   </div>

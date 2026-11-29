@@ -15,11 +15,11 @@ function renderDebate(debate) {
   const opinions = Array.isArray(debate?.opinions) ? debate.opinions : [];
   const cards = opinions.map((opinion) => `
     <article class="economist-card">
-      <h4>${escapeHtml(opinion.label || opinion.school || "École économique")}</h4>
+      <h4>${escapeHtml(opinion.label || opinion.school || "Profil d’investisseur")}</h4>
       <p>${renderOpinionText(opinion.text)}</p>
     </article>`).join("");
   const synthesis = debate?.synthesis
-    ? `<section class="economist-synthesis"><h4>Synthèse</h4><p>${renderOpinionText(debate.synthesis)}</p></section>`
+    ? `<section class="economist-synthesis"><h4>Comment choisir selon votre profil</h4><p>${renderOpinionText(debate.synthesis)}</p></section>`
     : "";
   return `${cards}${synthesis}` || "<p>Aucun avis n’a été renvoyé.</p>";
 }
@@ -35,7 +35,7 @@ export async function toggleEconomists(ticker) {
   button.setAttribute("aria-expanded", String(!isOpen));
   if (isOpen || cache.has(ticker)) return;
 
-  body.innerHTML = '<p class="teacher-loading">Les économistes débattent…</p>';
+  body.innerHTML = '<p class="teacher-loading">Comparaison des profils Prudent et Offensif…</p>';
   try {
     const response = await fetch(`/api/runs/${encodeURIComponent(state.runId)}/economists`, {
       method: "POST",
@@ -55,6 +55,6 @@ export async function toggleEconomists(ticker) {
   } catch (error) {
     const message = error?.message || String(error);
     body.textContent = "";
-    showToast(`Impossible d'obtenir le débat : ${message}`);
+    showToast(`Impossible d'obtenir la comparaison : ${message}`);
   }
 }
