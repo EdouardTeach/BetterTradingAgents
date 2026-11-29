@@ -52,10 +52,10 @@ export async function restoreSavedRun() {
     });
     if (response.status === 404) {
       clearSavedRun(runId);
-      if (urlRun) showRestoreNotice("That analysis is no longer on this server; start a new run when ready.");
+      if (urlRun) showRestoreNotice("Cette analyse n'est plus présente sur le serveur ; lancez-en une nouvelle.");
       return;
     }
-    if (!response.ok) throw new Error(`status ${response.status}`);
+    if (!response.ok) throw new Error(`statut ${response.status}`);
     const run = await response.json();
     // A finished run opens only when explicitly linked (?run=, e.g. from the
     // history page or a refresh right after completion). A fresh visit to /
@@ -70,7 +70,7 @@ export async function restoreSavedRun() {
     setTickerTags(run.tickers.join(","));
     beginRun(run.tickers, { startedAtMs: Number(run.started_at) * 1000, restoring: true });
     if (run.status === "running") {
-      $("overall-status").textContent = "Restored active run · reconnecting";
+      $("overall-status").textContent = "Analyse active restaurée · reconnexion";
       openStream(run.run_id);
       return;
     }
@@ -83,13 +83,13 @@ export async function restoreSavedRun() {
     });
     showRestoreNotice(
       run.status === "failed"
-        ? "Restored an interrupted run; retry any ticker below."
+        ? "Analyse interrompue restaurée ; vous pouvez relancer chaque ticker ci-dessous."
         : run.status === "cancelled"
-          ? "Restored a cancelled run; finished tickers are kept below. Run again reanalyzes everything."
-          : "Restored from run history.",
+          ? "Analyse annulée restaurée ; les tickers terminés sont conservés ci-dessous."
+          : "Restaurée depuis l'historique.",
     );
   } catch (_) {
-    if (urlRun) showRestoreNotice("Could not restore that analysis; start a new run.");
+    if (urlRun) showRestoreNotice("Impossible de restaurer cette analyse ; lancez-en une nouvelle.");
   }
 }
 
@@ -112,7 +112,7 @@ export async function applyRerunParams() {
   // Drop the params so a refresh starts clean instead of auto-running again.
   window.history.replaceState({}, "", "/");
   if (!state.tickerTags.length) {
-    showRestoreNotice("That run could not be rerun; add tickers and analyze.");
+    showRestoreNotice("Impossible de relancer cette analyse ; ajoutez des tickers.");
     return true;
   }
   await startAnalysis();
@@ -128,18 +128,18 @@ export async function feelingLucky() {
   state.discovering = true;
   button.disabled = true;
   $("analyze-btn").disabled = true;
-  button.textContent = "Screening market…";
+  button.textContent = "Recherche sur le marché…";
   hideError();
   try {
     const response = await fetch(`/api/discover?outlook=${encodeURIComponent(state.outlook)}`);
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.detail || `screen failed (${response.status})`);
+    if (!response.ok) throw new Error(payload.detail || `échec du filtrage (${response.status})`);
     setTickerTags(payload.tickers.join(","));
-    showToast(`Picked ${payload.tickers.join(", ")} from ${payload.universe_size} candidates, analyzing…`);
+    showToast(`Sélection : ${payload.tickers.join(", ")} parmi ${payload.universe_size} candidats, analyse en cours…`);
     state.discovering = false;
     await startAnalysis();
   } catch (error) {
-    showError(`Could not select candidates: ${error.message}`);
+    showError(`Impossible de sélectionner des candidats : ${error.message}`);
   } finally {
     state.discovering = false;
     button.textContent = originalLabel;
@@ -154,7 +154,7 @@ export async function startAnalysis() {
   if (state.running || state.discovering) return;
   addTickerTags($("ticker-input").value); // pick up a half-typed symbol too
   if (!state.tickerTags.length) {
-    showError("Add at least one ticker first (e.g. NVDA).");
+    showError("Ajoutez d'abord au moins un ticker (ex. NVDA).");
     $("ticker-input").focus();
     return;
   }
@@ -178,7 +178,7 @@ export async function startAnalysis() {
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
-      showError(body.detail || `Analysis failed (${response.status})`);
+      showError(body.detail || `Échec de l'analyse (${response.status})`);
       return;
     }
     const payload = await response.json();
@@ -186,7 +186,7 @@ export async function startAnalysis() {
     beginRun(state.tickerTags);
     openStream(payload.run_id);
   } catch (error) {
-    showError(`Could not reach the server: ${error.message}`);
+    showError(`Impossible de joindre le serveur : ${error.message}`);
   }
 }
 
@@ -217,7 +217,7 @@ export function beginRun(tickers, options = {}) {
   $("summary-panel").innerHTML = "";
   $("live-section").classList.remove("hidden");
   $("live-grid").innerHTML = "";
-  $("overall-status").textContent = options.restoring ? "Restoring analysis" : "Starting research";
+  $("overall-status").textContent = options.restoring ? "Restauration de l'analyse" : "Lancement de la recherche";
   for (const ticker of tickers) renderProgressCard(ticker);
   updateOverallProgress();
   window.clearInterval(state.timer);
@@ -234,7 +234,7 @@ export function openStream(runId) {
   const source = new EventSource(`/api/runs/${encodeURIComponent(runId)}/events`);
   state.es = source;
   source.onopen = () => {
-    if (state.running) $("overall-status").textContent = "Analysis in progress";
+    if (state.running) $("overall-status").textContent = "Analyse en cours";
     state.streamWarningShown = false;
   };
   source.onmessage = async (message) => {
@@ -248,15 +248,15 @@ export function openStream(runId) {
       const failed = event.status === "failed";
       const cancelled = event.status === "cancelled";
       finishRun({ duration: event.duration_s, focusResults: true, failed, cancelled });
-      if (failed) showToast(event.error || "The run stopped before it could complete.", true);
-      else if (cancelled) showToast("Run cancelled · finished tickers are preserved below.");
+      if (failed) showToast(event.error || "L'analyse s'est arrêtée avant la fin.", true);
+      else if (cancelled) showToast("Analyse annulée · les tickers terminés sont conservés ci-dessous.");
     }
   };
   source.onerror = () => {
     if (!state.running) return;
-    $("overall-status").textContent = "Connection interrupted · reconnecting";
+    $("overall-status").textContent = "Connexion interrompue · reconnexion";
     if (!state.streamWarningShown) {
-      showToast("Live connection interrupted. Reconnecting automatically.", true);
+      showToast("Connexion en direct interrompue. Reconnexion automatique.", true);
       state.streamWarningShown = true;
     }
   };
@@ -298,10 +298,10 @@ function hydrateResults(results, restored) {
         ? analysis.decision
         : labelFor(agent.key, result?.signal, result?.confidence);
       const statusText = legacyMissing
-        ? "Not recorded"
+        ? "Non enregistré"
         : available
-          ? (resultLabel === "n/a" ? "Complete" : resultLabel)
-          : "⚠ Unavailable";
+          ? (resultLabel === "n/d" ? "Terminé" : resultLabel)
+          : "⚠ Indisponible";
       // Same verdict pill as the live path: the decision for the manager,
       // the recorded signal for every other agent.
       const statusSignal = legacyMissing || !available
@@ -326,11 +326,11 @@ export function finishRun({ duration = null, focusResults = true, failed = false
   window.clearInterval(state.timer);
   state.timer = null;
   const elapsed = duration == null ? Math.max(0, (Date.now() - state.runStartedAtMs) / 1000) : Number(duration);
-  const endWord = failed ? "stopped" : cancelled ? "cancelled" : "done";
-  $("run-timer").textContent = `· ${endWord} in ${elapsed.toFixed(1)}s`;
+  const endWord = failed ? "arrêtée" : cancelled ? "annulée" : "terminée";
+  $("run-timer").textContent = `· ${endWord} en ${elapsed.toFixed(1)}s`;
   $("overall-status").textContent = failed || cancelled
-    ? "Partial results preserved"
-    : "Analysis complete";
+    ? "Résultats partiels conservés"
+    : "Analyse terminée";
   if (cancelled) {
     $("cancel-note").classList.remove("hidden");
     markInterruptedTickers();
@@ -360,14 +360,14 @@ export async function cancelRun() {
       headers: { "X-Client-ID": getClientId(CLIENT_ID_KEY) },
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.detail || `failed (${response.status})`);
+    if (!response.ok) throw new Error(payload.detail || `échec (${response.status})`);
     // The terminal SSE event may have landed while the request was in flight;
     // settle only if the stream did not already finish the run.
     if (payload.status === "cancelled") settleCancelled();
     else finishRun({ failed: payload.status === "failed", cancelled: false, focusResults: true });
   } catch (error) {
     button.disabled = false;
-    showError(`Could not cancel the run: ${error.message}`);
+    showError(`Impossible d'annuler l'analyse : ${error.message}`);
   }
 }
 
@@ -386,10 +386,10 @@ function markInterruptedTickers() {
     entry.runningAgents?.clear();
     updateProgress(ticker, entry);
     const count = $(`progc-${ticker}`);
-    if (count) count.textContent = "Cancelled";
+    if (count) count.textContent = "Annulée";
     for (const agent of activeAgents()) {
       if (entry.completedAgents.has(agent.key)) continue;
-      setAgentStatus(ticker, agent.key, "neutral", "Cancelled");
+      setAgentStatus(ticker, agent.key, "neutral", "Annulée");
     }
   }
 }

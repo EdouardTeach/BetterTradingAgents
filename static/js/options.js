@@ -97,9 +97,9 @@ function agentCount(profileKey) {
 // Agent counts on the buttons depend on the server's debate-rounds setting.
 export function updateDepthLabels() {
   const labels = {
-    fast: `Fast · ${agentCount("fast")} agents`,
-    medium: `Medium · ${agentCount("medium")} agents`,
-    expert: `Expert · ${agentCount("expert")} agents`,
+    fast: `Rapide · ${agentCount("fast")} agents`,
+    pro: `Pro · ${agentCount("pro")} agents`,
+    max: `Max · ${agentCount("max")} agents`,
   };
   document.querySelectorAll("[data-depth]").forEach((button) => {
     const small = button.querySelector("small");

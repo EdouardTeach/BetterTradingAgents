@@ -10,8 +10,8 @@
   // Canonical depth labels, including the legacy aliases normalize_depth
   // accepts server-side (app/depth.py), so old saved runs never print raw
   // "medium"/"expert" keys.
-  const DEPTH_LABELS = { fast: "Fast", pro: "Pro", max: "Max", medium: "Pro", expert: "Max" };
-  const OUTLOOK_LABELS = { day_trade: "Day trading", short_term: "Short term", long_term: "Long term" };
+  const DEPTH_LABELS = { fast: "Rapide", pro: "Pro", max: "Max", medium: "Pro", expert: "Max" };
+  const OUTLOOK_LABELS = { day_trade: "Day trading", short_term: "Court terme", long_term: "Long terme" };
   const TICKER_PATTERN = /^[A-Z0-9.\-]{1,10}$/;
   const DECISION_META = {
     BUY: { className: "buy", icon: "\u25B2" },
@@ -59,11 +59,11 @@
   }
 
   function evidenceLabel(confidence) {
-    if (confidence == null) return "n/a";
+    if (confidence == null) return "n/d";
     const pct = Math.round(confidence * 100);
-    if (pct >= 70) return "Strong evidence";
-    if (pct >= 50) return "Moderate evidence";
-    return "Low evidence";
+    if (pct >= 70) return "Preuves solides";
+    if (pct >= 50) return "Preuves modérées";
+    return "Preuves faibles";
   }
 
   // Estimated model cost: single run totals are cents, so keep more decimals

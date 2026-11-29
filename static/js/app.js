@@ -67,8 +67,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const providers = health.providers || {};
     const providerLine = $("provider-line");
     if (providerLine) providerLine.textContent =
-      `data: ${[providers.prices, providers.fundamentals, providers.news_search, providers.forecast].filter((s) => s && s !== "disabled").join(" · ")}` +
-      ` · model: ${health.llm_model || "mock"}`;
+      `données : ${[providers.prices, providers.fundamentals, providers.news_search, providers.forecast].filter((s) => s && s !== "disabled").join(" · ")}` +
+      ` · modèle : ${health.llm_model || "simulé"}`;
   } catch (_) {
     // The analysis request will show a concrete error if the server is unavailable.
   }

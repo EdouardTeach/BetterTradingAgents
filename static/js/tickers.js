@@ -12,7 +12,7 @@ export function addTickerTags(raw) {
   if (!parts.length) return;
   const invalid = parts.filter((ticker) => !TICKER_PATTERN.test(ticker));
   if (invalid.length) {
-    showError(`That does not look like a ticker symbol: ${invalid.join(", ")}.`);
+    showError(`Symbole boursier invalide : ${invalid.join(", ")}.`);
     return;
   }
   const next = [...state.tickerTags];
@@ -20,7 +20,7 @@ export function addTickerTags(raw) {
     if (!next.includes(ticker)) next.push(ticker);
   }
   if (next.length > state.maxTickers) {
-    showError(`Max ${state.maxTickers} tickers at once. Remove one before adding more.`);
+    showError(`Maximum ${state.maxTickers} tickers à la fois. Retirez-en un avant d'en ajouter.`);
     return;
   }
   hideError();
@@ -48,7 +48,7 @@ export function setTickerTags(raw) {
 
 export function renderTickerTags() {
   $("ticker-tags").innerHTML = state.tickerTags.map((ticker) => `
-    <span class="ticker-tag">${escapeHtml(ticker)}<button type="button" class="tag-remove" data-remove="${escapeAttr(ticker)}" aria-label="Remove ${escapeAttr(ticker)}">×</button></span>`
+    <span class="ticker-tag">${escapeHtml(ticker)}<button type="button" class="tag-remove" data-remove="${escapeAttr(ticker)}" aria-label="Retirer ${escapeAttr(ticker)}">×</button></span>`
   ).join("");
   $("ticker-tags").querySelectorAll("[data-remove]").forEach((button) => {
     button.addEventListener("click", () => removeTickerTag(button.dataset.remove));
@@ -66,5 +66,5 @@ export function analyzeAnother(prefill = "") {
 
 export function retryTicker(ticker) {
   analyzeAnother(ticker);
-  showToast(`${ticker} ready to retry.`);
+  showToast(`${ticker} prêt à être relancé.`);
 }

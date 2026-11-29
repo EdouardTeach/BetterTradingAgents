@@ -2,7 +2,7 @@
    with their trust metadata (P0.1), evidence, sources, and chat wiring. */
 
 import {
-  EVIDENCE_META, ICONS, OUTLOOK_LABELS, RESEARCH_KEYS,
+  EVIDENCE_META, ICONS, OUTLOOK_LABELS, RESEARCH_KEYS, STAGE_LABELS,
 } from "./constants.js";
 import { activeAgents, depthProfile } from "./options.js";
 import { state } from "./state.js";
@@ -19,8 +19,8 @@ import {
 
 export function labelFor(agent, signal, confidence) {
   if (agent === "bull" || agent === "bear" || agent.endsWith("_rebuttal")) return `${Math.round((confidence ?? 0) * 100)}%`;
-  const map = { bullish: "Bullish", bearish: "Bearish", neutral: "Neutral", positive: "Positive", negative: "Negative", unknown: "n/a" };
-  return map[signal] || signal || "n/a";
+  const map = { bullish: "Haussier", bearish: "Baissier", neutral: "Neutre", positive: "Positif", negative: "Négatif", unknown: "n/d" };
+  return map[signal] || signal || "n/d";
 }
 
 // Shared tone for verdict pills, icon tints, and evidence accents: green for
@@ -35,9 +35,9 @@ function verdictTone(signal) {
 
 export function convictionLabel(confidence) {
   const pct = Math.round((confidence || 0) * 100);
-  if (pct >= 70) return "Strong evidence";
-  if (pct >= 50) return "Moderate evidence";
-  return "Low evidence";
+  if (pct >= 70) return "Preuves solides";
+  if (pct >= 50) return "Preuves modérées";
+  return "Preuves faibles";
 }
 
 // Historical outcome rates for this decision + evidence bucket, or an honest
@@ -61,12 +61,12 @@ function fetchTrackRecord(analysis) {
       const cell = $(`track-record-${analysis.ticker}`);
       if (!cell || !record) return;
       if (!record.available) {
-        cell.textContent = `Track record unavailable · ${record.n_mature} mature call${record.n_mature === 1 ? "" : "s"} (${record.min_observations} needed)`;
+        cell.textContent = `Historique indisponible · ${record.n_mature} appel${record.n_mature === 1 ? "" : "s"} arrivé${record.n_mature === 1 ? "" : "s"} à échéance (${record.min_observations} requis)`;
         return;
       }
       cell.textContent = record.decision === "HOLD"
-        ? `Track record: missed upside ${pct(record.missed_upside_rate)} · avoided downside ${pct(record.avoided_downside_rate)} · n=${record.n_mature}`
-        : `Track record: ${pct(record.directional_hit_rate)} directional hit · mean alpha ${signedPct(record.mean_alpha_pct)} · n=${record.n_mature}`;
+        ? `Historique : hausses manquées ${pct(record.missed_upside_rate)} · baisses évitées ${pct(record.avoided_downside_rate)} · n=${record.n_mature}`
+        : `Historique : ${pct(record.directional_hit_rate)} de réussite · alpha moyen ${signedPct(record.mean_alpha_pct)} · n=${record.n_mature}`;
     })
     .catch(() => {});
 }
@@ -87,7 +87,7 @@ function signalSplit(analysis) {
 }
 
 function splitLabel(split) {
-  return `${split.counts.bullish} bullish / ${split.counts.neutral} neutral / ${split.counts.bearish} bearish`;
+  return `${split.counts.bullish} haussier / ${split.counts.neutral} neutre / ${split.counts.bearish} baissier`;
 }
 
 // Estimated model cost from the server's per-result estimate (app/cost.py):
@@ -101,9 +101,9 @@ function runCostSummary(analyses) {
   const total = estimates.reduce((sum, estimate) => sum + Number(estimate.total_usd || 0), 0);
   const unpriced = [...new Set(estimates.flatMap((estimate) => estimate.unpriced_models || []))];
   if (unpriced.length) {
-    return ` Estimated model cost for this run: at least ${fmtCostUsd(total)} (no known price for ${unpriced.map(escapeHtml).join(", ")}).`;
+    return ` Coût estimé des modèles pour cette analyse : au moins ${fmtCostUsd(total)} (tarif inconnu pour ${unpriced.map(escapeHtml).join(", ")}).`;
   }
-  return ` Estimated model cost for this run: ${fmtCostUsd(total)} at provider list prices as of ${escapeHtml(estimates[0].prices_as_of || "")}.`;
+  return ` Coût estimé des modèles pour cette analyse : ${fmtCostUsd(total)} (tarifs fournisseurs au ${escapeHtml(estimates[0].prices_as_of || "")}).`;
 }
 
 // Data age is recomputed at view time from as_of, so a restored or cached run
@@ -117,10 +117,10 @@ function dataAgeHours(analysis) {
 }
 
 function ageLabel(hours) {
-  if (hours == null) return "Unknown";
-  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m old`;
-  if (hours < 48) return `${hours.toFixed(1)}h old`;
-  return `${Math.round(hours / 24)}d old`;
+  if (hours == null) return "Inconnu";
+  if (hours < 1) return `il y a ${Math.max(1, Math.round(hours * 60))} min`;
+  if (hours < 48) return `il y a ${hours.toFixed(1)} h`;
+  return `il y a ${Math.round(hours / 24)} j`;
 }
 
 function staleInfo(analysis) {
@@ -148,7 +148,7 @@ function gateChanged(analysis) {
 
 function gateLine(analysis) {
   if (!gateChanged(analysis)) return "";
-  return `Manager: ${analysis.manager_decision} -> Final: ${analysis.decision}`;
+  return `Gérant : ${analysis.manager_decision} -> Final : ${analysis.decision}`;
 }
 
 function downgradeFlag(analysis) {
@@ -160,22 +160,22 @@ function downgradeFlag(analysis) {
 function concentrationBlock(analysis) {
   const c = analysis.concentration;
   if (!c || c.status === "ok") return "";
-  const title = c.status === "high" ? "Concentration warning" : "Concentration unknown";
+  const title = c.status === "high" ? "Alerte de concentration" : "Concentration inconnue";
   return `<div class="risk-flags concentration"><strong>${title}</strong><span>⚠ ${escapeHtml(c.detail || "")}</span></div>`;
 }
 
 function forecastHorizonLabel(analysis) {
   const horizon = Number(analysis.forecast_horizon_days) || 5;
-  if (horizon === 1) return "Next-session forecast";
-  if (horizon >= 42) return "3-month forecast";
-  if (horizon >= 10) return "1-month forecast";
-  return `${horizon}-day forecast`;
+  if (horizon === 1) return "Prévision séance suivante";
+  if (horizon >= 42) return "Prévision 3 mois";
+  if (horizon >= 10) return "Prévision 1 mois";
+  return `Prévision ${horizon} j`;
 }
 
 function forecastMethodLabel(analysis) {
   if (analysis.forecast_method === "timegpt-1") return "TimeGPT";
   if (String(analysis.forecast_method || "").startsWith("bako-")) return "TimesFM via Bako";
-  if (analysis.forecast_trend_r2 != null) return `Local fit R² ${Number(analysis.forecast_trend_r2).toFixed(2)}`;
+  if (analysis.forecast_trend_r2 != null) return `Ajustement local R² ${Number(analysis.forecast_trend_r2).toFixed(2)}`;
   return "Local";
 }
 
@@ -185,7 +185,7 @@ function forecastBandNote(analysis) {
   if (analysis.forecast_band_pct == null) return "";
   const z = analysis.forecast_z;
   const beyond = z != null && Math.abs(z) >= 1;
-  return ` · noise ±${Number(analysis.forecast_band_pct).toFixed(1)}%${z == null ? "" : ` (z ${z >= 0 ? "+" : ""}${Number(z).toFixed(2)})`}${beyond ? " · beyond band" : ""}`;
+  return ` · bruit ±${Number(analysis.forecast_band_pct).toFixed(1)}%${z == null ? "" : ` (z ${z >= 0 ? "+" : ""}${Number(z).toFixed(2)})`}${beyond ? " · hors bande" : ""}`;
 }
 
 export function renderSummaryTable() {
@@ -197,8 +197,8 @@ export function renderSummaryTable() {
   table.id = "summary-table";
   table.className = "stack";
   table.innerHTML = `
-    <caption>Decision summary · ${OUTLOOK_LABELS[state.outlook] || state.outlook} outlook · ${depthProfile().label} depth</caption>
-    <thead><tr><th scope="col">Ticker</th><th scope="col">Call</th><th scope="col" class="num">Price</th><th scope="col">Data age</th><th scope="col">Coverage</th><th scope="col">Risk</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+    <caption>Synthèse des décisions · horizon ${OUTLOOK_LABELS[state.outlook] || state.outlook} · profondeur ${depthProfile().label}</caption>
+    <thead><tr><th scope="col">Ticker</th><th scope="col">Décision</th><th scope="col" class="num">Prix</th><th scope="col">Âge données</th><th scope="col">Couverture</th><th scope="col">Risque</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
     <tbody>${analyses.map((analysis) => {
       const flags = analysis.risk_flags || [];
       const entry = state.tickers.get(analysis.ticker);
@@ -207,24 +207,24 @@ export function renderSummaryTable() {
       const gated = gateChanged(analysis);
       const gateFlag = downgradeFlag(analysis);
       const riskCell = analysis.error
-        ? '<span class="flag-warn">⚠ Unavailable</span>'
+        ? '<span class="flag-warn">⚠ Indisponible</span>'
         : gated
           ? `<span class="flag-warn" title="${escapeAttr(gateFlag)}">⚠ ${escapeHtml(gateFlag)}</span>`
           : flags.length
-            ? `<span class="flag-warn">⚠ ${flags.length} flag${flags.length > 1 ? "s" : ""}</span>`
-            : '<span class="flag-ok">✓ Clear</span>';
+            ? `<span class="flag-warn">⚠ ${flags.length} alerte${flags.length > 1 ? "s" : ""}</span>`
+            : '<span class="flag-ok">✓ Aucun</span>';
       return `<tr>
         <td data-label="Ticker"><strong>${escapeHtml(analysis.ticker)}</strong></td>
-        <td data-label="Call">${decisionBadge(analysis.decision)}${gated ? `<span class="gate-chip">risk-adjusted</span>` : ""}<small>${convictionLabel(analysis.confidence)} · ${Math.round((analysis.confidence || 0) * 100)}%</small></td>
-        <td data-label="Price" class="num">${analysis.price != null ? `$${Number(analysis.price).toFixed(2)}` : "Not available"}</td>
-        <td data-label="Data age">${age.stale ? '<span class="flag-warn">' : ""}${ageLabel(age.hours)}${age.stale ? " · stale</span>" : ""}<small>${analysis.as_of ? escapeHtml(formatDateTime(analysis.as_of)) : "no timestamp"}${entry?.cached ? " · cached" : ""}</small></td>
-        <td data-label="Coverage" class="cov">${analysis.error ? "n/a" : `${cov.available}/${cov.expected} analysts`}${!analysis.error && cov.split.available ? `<small>${splitLabel(cov.split)}</small>` : ""}</td>
-        <td data-label="Risk">${riskCell}</td>
-        <td data-label="Action"><button class="table-open-btn" type="button" data-open-ticker="${escapeAttr(analysis.ticker)}">View evidence</button></td>
+        <td data-label="Décision">${decisionBadge(analysis.decision)}${gated ? `<span class="gate-chip">ajusté risque</span>` : ""}<small>${convictionLabel(analysis.confidence)} · ${Math.round((analysis.confidence || 0) * 100)}%</small></td>
+        <td data-label="Prix" class="num">${analysis.price != null ? `$${Number(analysis.price).toFixed(2)}` : "Non disponible"}</td>
+        <td data-label="Âge données">${age.stale ? '<span class="flag-warn">' : ""}${ageLabel(age.hours)}${age.stale ? " · obsolète</span>" : ""}<small>${analysis.as_of ? escapeHtml(formatDateTime(analysis.as_of)) : "aucun horodatage"}${entry?.cached ? " · en cache" : ""}</small></td>
+        <td data-label="Couverture" class="cov">${analysis.error ? "n/d" : `${cov.available}/${cov.expected} analystes`}${!analysis.error && cov.split.available ? `<small>${splitLabel(cov.split)}</small>` : ""}</td>
+        <td data-label="Risque">${riskCell}</td>
+        <td data-label="Action"><button class="table-open-btn" type="button" data-open-ticker="${escapeAttr(analysis.ticker)}">Voir le détail</button></td>
       </tr>`;
     }).join("")}</tbody>`;
   $("summary-panel").appendChild(table);
-  $("summary-panel").insertAdjacentHTML("beforeend", `<p class="results-help"><strong>Confidence = evidence strength, not profit odds.</strong> Educational simulation, not advice.${state.runIncognito ? " Incognito run: nothing was saved - download the report before closing this page." : ""}${runCostSummary(analyses)}</p>`);
+  $("summary-panel").insertAdjacentHTML("beforeend", `<p class="results-help"><strong>Confiance = solidité des preuves, pas probabilité de gain.</strong> Simulation pédagogique, pas un conseil d'investissement.${state.runIncognito ? " Analyse incognito : rien n'a été enregistré — téléchargez le rapport avant de fermer cette page." : ""}${runCostSummary(analyses)}</p>`);
   $("summary-panel").querySelectorAll("[data-open-ticker]").forEach((button) => button.addEventListener("click", () => openResult(button.dataset.openTicker)));
 }
 
@@ -238,21 +238,21 @@ export function renderProgressCard(ticker) {
   // progress card reads as a narrative instead of a flat list of ten rows.
   const agentCells = agents.map((agent, index) => {
     const stageHeader = !index || agents[index - 1].stage !== agent.stage
-      ? `<div class="stage-row">${escapeHtml(agent.stage)}</div>`
+      ? `<div class="stage-row">${escapeHtml(STAGE_LABELS[agent.stage] || agent.stage)}</div>`
       : "";
     return `${stageHeader}
       <div class="agent-cell" id="cell-${ticker}-${agent.key}">
         <div class="agent-row" data-agent="${agent.key}">
           <span class="agent-left"><span class="agent-icon">${ICONS[agent.key]}</span><span class="agent-name">${agent.label}</span></span>
           <span class="stream-hint" hidden>▶</span>
-          <span class="status" id="status-${ticker}-${agent.key}"><span class="icon" aria-hidden="true"></span>Waiting</span>
+          <span class="status" id="status-${ticker}-${agent.key}"><span class="icon" aria-hidden="true"></span>En attente</span>
         </div>
         <div class="stream-pane" id="stream-${ticker}-${agent.key}" hidden><pre id="stream-pre-${ticker}-${agent.key}"></pre></div>
       </div>`;
   }).join("");
   card.innerHTML = `
-    <div class="ticker-head"><span class="tk" id="live-title-${ticker}">${escapeHtml(ticker)} <span class="px" id="px-${ticker}">fetching data…</span></span><span class="src" id="src-${ticker}"></span><span class="muted prog-count" id="progc-${ticker}">0/${agents.length}</span></div>
-    <div class="run-progress" id="progress-${ticker}" role="progressbar" aria-label="${escapeAttr(ticker)} analysis progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">${agents.map((agent) => `<span class="seg" data-agent="${escapeAttr(agent.key)}"></span>`).join("")}</div>
+    <div class="ticker-head"><span class="tk" id="live-title-${ticker}">${escapeHtml(ticker)} <span class="px" id="px-${ticker}">récupération des données…</span></span><span class="src" id="src-${ticker}"></span><span class="muted prog-count" id="progc-${ticker}">0/${agents.length}</span></div>
+    <div class="run-progress" id="progress-${ticker}" role="progressbar" aria-label="Progression de l'analyse pour ${escapeAttr(ticker)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">${agents.map((agent) => `<span class="seg" data-agent="${escapeAttr(agent.key)}"></span>`).join("")}</div>
     ${agentCells}`;
   $("live-grid").appendChild(card);
   // Once an agent streams tokens, its row becomes a toggle for the pane.
@@ -289,8 +289,8 @@ export function setHeader(ticker, price, name, sources) {
   if (priceElement && price != null) priceElement.textContent = `$${Number(price).toFixed(2)}`;
   else if (priceElement && name) priceElement.textContent = name;
   if (sourceElement && sources) {
-    const forecastSource = sources.forecast === "bako" ? "Bako TimesFM" : sources.forecast === "timegpt" ? "Nixtla TimeGPT" : sources.forecast === "local" ? "local forecast" : null;
-    const socialSource = sources.social === "olostep" ? "reddit/stocktwits" : sources.social === "proxy" ? "crowd proxy" : null;
+    const forecastSource = sources.forecast === "bako" ? "Bako TimesFM" : sources.forecast === "timegpt" ? "Nixtla TimeGPT" : sources.forecast === "local" ? "prévision locale" : null;
+    const socialSource = sources.social === "olostep" ? "reddit/stocktwits" : sources.social === "proxy" ? "proxy foule" : null;
     const unique = [...new Set([sources.prices, sources.fundamentals, sources.news, socialSource, forecastSource].filter((source) => source && source !== "none"))];
     const label = unique.length ? `via ${unique.join(" + ")}` : "";
     sourceElement.textContent = label;
@@ -327,22 +327,22 @@ function signalClass(signal) { return `sig-${String(signal || "unknown").toLower
 function evidenceCard(title, result, agent) {
   const signal = result?.signal || "unknown";
   const confidence = Math.round((result?.confidence || 0) * 100);
-  return `<article class="evidence-card tone-${verdictTone(signal)}"><div class="mc-title">${escapeHtml(title)}</div><div class="mc-sig ${signalClass(signal)}">${escapeHtml(labelFor(agent, signal, result?.confidence))}</div><div class="conf-bar" role="img" aria-label="Confidence ${confidence}%"><span style="width:${confidence}%"></span></div><p class="mc-sum">${escapeHtml(result?.summary || "No evidence returned.")}</p></article>`;
+  return `<article class="evidence-card tone-${verdictTone(signal)}"><div class="mc-title">${escapeHtml(title)}</div><div class="mc-sig ${signalClass(signal)}">${escapeHtml(labelFor(agent, signal, result?.confidence))}</div><div class="conf-bar" role="img" aria-label="Confiance ${confidence}%"><span style="width:${confidence}%"></span></div><p class="mc-sum">${escapeHtml(result?.summary || "Aucun élément renvoyé.")}</p></article>`;
 }
 
 function providerText(providers) {
   const values = Object.entries(providers || {}).filter(([, value]) => value && value !== "none");
-  return values.length ? values.map(([kind, provider]) => `${kind}: ${provider}`).join(" · ") : "Provider metadata unavailable";
+  return values.length ? values.map(([kind, provider]) => `${kind}: ${provider}`).join(" · ") : "Métadonnées des fournisseurs indisponibles";
 }
 
 function renderSources(references) {
   const sources = (references || []).filter((source) => source && source.title);
-  if (!sources.length) return '<p class="empty-sources">No linked sources for this run.</p>';
+  if (!sources.length) return '<p class="empty-sources">Aucune source liée pour cette analyse.</p>';
   return `<ul class="source-list">${sources.map((source) => {
     const url = safeUrl(source.url);
     const title = escapeHtml(source.title);
-    const titleMarkup = url ? `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${title}<span aria-hidden="true"> ↗</span><span class="sr-only"> (opens in a new tab)</span></a>` : `<span>${title}</span>`;
-    return `<li>${titleMarkup}<div>${escapeHtml(source.provider || "Unknown publisher")}${source.published_at ? ` · ${escapeHtml(formatDate(source.published_at))}` : ""}</div></li>`;
+    const titleMarkup = url ? `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${title}<span aria-hidden="true"> ↗</span><span class="sr-only"> (ouvre dans un nouvel onglet)</span></a>` : `<span>${title}</span>`;
+    return `<li>${titleMarkup}<div>${escapeHtml(source.provider || "Éditeur inconnu")}${source.published_at ? ` · ${escapeHtml(formatDate(source.published_at))}` : ""}</div></li>`;
   }).join("")}</ul>`;
 }
 
@@ -353,11 +353,11 @@ function renderTrackRecord(analysis, ticker) {
   const rows = decisions.map((d) => {
     const graded = d.realized_return_pct != null;
     const outcome = graded
-      ? `<strong>${pct(d.realized_return_pct)}</strong> over ${Number(d.window_days)}d${d.alpha_vs_spy_pct != null ? ` · SPY ${pct(d.spy_return_pct)} · alpha <strong>${pct(d.alpha_vs_spy_pct)}</strong>` : ""}${d.mature ? "" : " · partial window"}`
-      : "outcome pending";
-    return `<li><div class="memory-line"><span>${escapeHtml(d.date)} ${decisionBadge(d.decision)} at $${Number(d.price_at_decision).toFixed(2)}</span><span class="memory-outcome">${outcome}</span></div><small>${escapeHtml(d.reflection || "")}</small></li>`;
+      ? `<strong>${pct(d.realized_return_pct)}</strong> sur ${Number(d.window_days)} j${d.alpha_vs_spy_pct != null ? ` · SPY ${pct(d.spy_return_pct)} · alpha <strong>${pct(d.alpha_vs_spy_pct)}</strong>` : ""}${d.mature ? "" : " · fenêtre partielle"}`
+      : "résultat en attente";
+    return `<li><div class="memory-line"><span>${escapeHtml(d.date)} ${decisionBadge(d.decision)} à $${Number(d.price_at_decision).toFixed(2)}</span><span class="memory-outcome">${outcome}</span></div><small>${escapeHtml(d.reflection || "")}</small></li>`;
   }).join("");
-  return `<section class="result-block" aria-labelledby="memory-title-${ticker}"><div class="block-heading"><h3 id="memory-title-${ticker}">Past calls</h3></div><ul class="memory-list">${rows}</ul></section>`;
+  return `<section class="result-block" aria-labelledby="memory-title-${ticker}"><div class="block-heading"><h3 id="memory-title-${ticker}">Décisions passées</h3></div><ul class="memory-list">${rows}</ul></section>`;
 }
 
 // Risk flags carry two weights: "action" flags changed the call or its size
@@ -381,14 +381,14 @@ export function renderResultCard(analysis) {
   const forecastResult = analysis.forecast
     || (analysis.forecast_method
       ? null
-      : { signal: "unknown", confidence: 0, summary: "This run predates the Forecast analyst, so no projection was recorded." });
+      : { signal: "unknown", confidence: 0, summary: "Cette analyse est antérieure à l'analyste Prévisions, aucune projection n'a été enregistrée." });
   // Runs saved before the Sentiment analyst shipped have no "social" provider key.
   const sentimentResult = analysis.sentiment
     || (analysis.providers && !("social" in analysis.providers)
-      ? { signal: "unknown", confidence: 0, summary: "This run predates the Sentiment analyst, so no social reading was recorded." }
+      ? { signal: "unknown", confidence: 0, summary: "Cette analyse est antérieure à l'analyste Sentiment, aucune lecture sociale n'a été enregistrée." }
       : null);
   const positionSize = analysis.suggested_size_usd || 10000;
-  const asOf = analysis.as_of ? formatDateTime(analysis.as_of) : "Timestamp unavailable";
+  const asOf = analysis.as_of ? formatDateTime(analysis.as_of) : "Horodatage indisponible";
   const age = staleInfo(analysis);
   const cov = coverageInfo(analysis);
   const gated = gateChanged(analysis);
@@ -401,17 +401,17 @@ export function renderResultCard(analysis) {
   // investment facts lead the brief.
   const metaBits = [];
   if (tokens.total_tokens) {
-    metaBits.push(`LLM tokens ${Number(tokens.total_tokens).toLocaleString()} (${Number(tokens.prompt_tokens || 0).toLocaleString()} prompt + ${Number(tokens.completion_tokens || 0).toLocaleString()} completion${tokens.reasoning_tokens ? ` + ${Number(tokens.reasoning_tokens).toLocaleString()} reasoning` : ""})`);
+    metaBits.push(`Tokens LLM ${Number(tokens.total_tokens).toLocaleString()} (${Number(tokens.prompt_tokens || 0).toLocaleString()} entrée + ${Number(tokens.completion_tokens || 0).toLocaleString()} sortie${tokens.reasoning_tokens ? ` + ${Number(tokens.reasoning_tokens).toLocaleString()} raisonnement` : ""})`);
   }
   if (costRoles.length) {
-    metaBits.push(`model cost ${costEst.priced ? "~" : "at least "}${fmtCostUsd(costEst.total_usd)} (${(costEst.unpriced_models || []).length ? `no known price for ${costEst.unpriced_models.map(escapeHtml).join(", ")}` : `provider list prices as of ${escapeHtml(costEst.prices_as_of || "")}`})`);
+    metaBits.push(`coût modèle ${costEst.priced ? "~" : "au moins "}${fmtCostUsd(costEst.total_usd)} (${(costEst.unpriced_models || []).length ? `tarif inconnu pour ${costEst.unpriced_models.map(escapeHtml).join(", ")}` : `tarifs fournisseurs au ${escapeHtml(costEst.prices_as_of || "")}`})`);
   }
   // Per-stage wall times (P2.14): researchers overlap, so they can sum to
   // more than the run's duration.
   const stageBits = Object.entries(analysis.stage_timings_s || {}).map(
-    ([stage, secs]) => `${stage === "data_fetch" ? "data" : stage} ${Number(secs).toFixed(1)}s`
+    ([stage, secs]) => `${stage === "data_fetch" ? "données" : stage} ${Number(secs).toFixed(1)}s`
   );
-  if (stageBits.length) metaBits.push(`stage times: ${stageBits.join(", ")}`);
+  if (stageBits.length) metaBits.push(`temps par étape : ${stageBits.join(", ")}`);
   const runMeta = metaBits.length ? `<p class="run-meta">${metaBits.join(" · ")}</p>` : "";
   const profile = depthProfile();
   // One bar shows which side of the debate is stronger. When a judge ran,
@@ -422,7 +422,7 @@ export function renderResultCard(analysis) {
   const bearConf = Math.round((analysis.judge?.bear_strength ?? analysis.bear?.confidence ?? 0) * 100);
   const bullShare = bullConf + bearConf > 0 ? Math.round((bullConf / (bullConf + bearConf)) * 100) : 50;
   const judgeVerdict = judged && analysis.judge.summary
-    ? `<p class="judge-verdict"><strong>Judge:</strong> ${escapeHtml(analysis.judge.summary)}</p>`
+    ? `<p class="judge-verdict"><strong>Juge :</strong> ${escapeHtml(analysis.judge.summary)}</p>`
     : "";
   const skippedResearch = Object.keys(EVIDENCE_META).filter((key) => !profile.research.includes(key));
   const evidenceHtml = profile.research.map((key) => evidenceCard(
@@ -431,40 +431,40 @@ export function renderResultCard(analysis) {
     key,
   )).join("");
   const conditions = analysis.would_upgrade_if || analysis.would_downgrade_if
-    ? `<div class="manager-conditions"><span class="eyebrow eyebrow-flat">What would change this call - not alerts or price targets</span><div class="condition-cols">${analysis.would_upgrade_if ? `<p><strong>Stronger call if:</strong> ${escapeHtml(analysis.would_upgrade_if)}</p>` : ""}${analysis.would_downgrade_if ? `<p><strong>Weaker call if:</strong> ${escapeHtml(analysis.would_downgrade_if)}</p>` : ""}</div></div>`
+    ? `<div class="manager-conditions"><span class="eyebrow eyebrow-flat">Ce qui ferait évoluer cette décision (ni alertes ni objectifs de prix)</span><div class="condition-cols">${analysis.would_upgrade_if ? `<p><strong>Plus favorable si :</strong> ${escapeHtml(analysis.would_upgrade_if)}</p>` : ""}${analysis.would_downgrade_if ? `<p><strong>Moins favorable si :</strong> ${escapeHtml(analysis.would_downgrade_if)}</p>` : ""}</div></div>`
     : "";
   // Repeat analyses lead with a deterministic `What changed` summary (P1.5).
   const changed = analysis.what_changed?.length
-    ? `<div class="what-changed"><span class="eyebrow eyebrow-flat">What changed</span><ul>${analysis.what_changed.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>${analysis.previous?.analyzed_at ? `<small class="muted">vs the call on ${escapeHtml(formatDateTime(analysis.previous.analyzed_at * 1000))}${analysis.previous.run_id ? ` · run ${escapeHtml(analysis.previous.run_id)}` : ""}</small>` : ""}</div>`
+    ? `<div class="what-changed"><span class="eyebrow eyebrow-flat">Ce qui a changé</span><ul>${analysis.what_changed.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>${analysis.previous?.analyzed_at ? `<small class="muted">par rapport à l'analyse du ${escapeHtml(formatDateTime(analysis.previous.analyzed_at * 1000))}${analysis.previous.run_id ? ` · analyse ${escapeHtml(analysis.previous.run_id)}` : ""}</small>` : ""}</div>`
     : "";
   // Experimental actions (settings: Experimentation tab); BTA_FEATURES is
   // filled by features.js, and the fetch resolves long before a card renders.
   // Incognito runs skip them: saving a run that the server never kept (and
   // must never keep) would only break, and trading is off by design.
   const compareLink = window.BTA_FEATURES?.compare && state.runId && !analysis.error && !state.runIncognito
-    ? `<a class="secondary-btn compare-btn" href="/compare?items=${encodeURIComponent(`${state.runId}:${ticker}`)}">Compare</a>`
+    ? `<a class="secondary-btn compare-btn" href="/compare?items=${encodeURIComponent(`${state.runId}:${ticker}`)}">Comparer</a>`
     : "";
   const watchControls = window.BTA_FEATURES?.watchlist && !state.runIncognito
     ? (analysis.error
-      ? '<span class="muted">Watchlist saves need a finished call.</span>'
-      : `<button class="secondary-btn watch-btn" id="watch-${ticker}" type="button">Save to watchlist</button><span class="added-note hidden" id="watched-${ticker}" role="status"></span>`)
+      ? '<span class="muted">L\'ajout à la liste de suivi nécessite une analyse terminée.</span>'
+      : `<button class="secondary-btn watch-btn" id="watch-${ticker}" type="button">Enregistrer dans la liste de suivi</button><span class="added-note hidden" id="watched-${ticker}" role="status"></span>`)
     : "";
   const tradeNote = state.runIncognito
-    ? '<span class="muted">Incognito run: trading, saving, and history are off.</span>'
-    : (analysis.decision === "BUY" && analysis.price ? "" : '<span class="muted">Paper orders are offered on BUY calls and on SELLs of held positions.</span>');
-  const printBtn = '<button class="secondary-btn print-btn" type="button">Print brief</button>';
+    ? '<span class="muted">Analyse incognito : ordres, sauvegarde et historique désactivés.</span>'
+    : (analysis.decision === "BUY" && analysis.price ? "" : '<span class="muted">Les ordres simulés sont proposés sur les décisions BUY et sur les SELL de positions détenues.</span>');
+  const printBtn = '<button class="secondary-btn print-btn" type="button">Imprimer la synthèse</button>';
 
   card.innerHTML = `
-    <button class="result-summary" type="button" aria-expanded="false" aria-controls="${detailId}"><span class="result-identity"><span class="tk">${escapeHtml(ticker)}</span><span class="company">${escapeHtml(analysis.company_name || "Company name unavailable")}</span></span><span class="summary-verdict">${decisionBadge(analysis.decision)}<span class="summary-strength" title="${escapeAttr(convictionLabel(analysis.confidence))}">${confidencePct}%</span>${gated ? '<span class="gate-chip">risk-adjusted</span>' : !analysis.error && flags.length ? `<span class="summary-flags" title="${escapeAttr(flags.join(" · "))}">⚠ ${flags.length} flag${flags.length > 1 ? "s" : ""}</span>` : ""}</span><span class="summary-action">Evidence &amp; sources <span class="caret" aria-hidden="true">▶</span></span></button>
+    <button class="result-summary" type="button" aria-expanded="false" aria-controls="${detailId}"><span class="result-identity"><span class="tk">${escapeHtml(ticker)}</span><span class="company">${escapeHtml(analysis.company_name || "Nom de société indisponible")}</span></span><span class="summary-verdict">${decisionBadge(analysis.decision)}<span class="summary-strength" title="${escapeAttr(convictionLabel(analysis.confidence))}">${confidencePct}%</span>${gated ? '<span class="gate-chip">ajusté risque</span>' : !analysis.error && flags.length ? `<span class="summary-flags" title="${escapeAttr(flags.join(" · "))}">⚠ ${flags.length} alerte${flags.length > 1 ? "s" : ""}</span>` : ""}</span><span class="summary-action">Preuves et sources <span class="caret" aria-hidden="true">▶</span></span></button>
     <div class="decision-brief">
       ${changed}
-      ${gated ? `<div class="gate-banner"><span class="gate-chip">risk-adjusted</span><span class="gate-line">${escapeHtml(gateLine(analysis))}</span>${downgradeFlag(analysis) ? `<small>⚠ ${escapeHtml(downgradeFlag(analysis))}</small>` : ""}</div>` : ""}
-      <div class="decision-facts"><div><span>Current price</span><strong>${analysis.price != null ? `$${Number(analysis.price).toFixed(2)}` : "Unavailable"}</strong></div><div><span>${forecastHorizonLabel(analysis)}</span><strong>${analysis.forecast_price_5d != null ? `$${Number(analysis.forecast_price_5d).toFixed(2)} (${Number(analysis.forecast_change_5d_pct) >= 0 ? "+" : ""}${Number(analysis.forecast_change_5d_pct).toFixed(2)}%)` : "Unavailable"}</strong><small>${forecastMethodLabel(analysis)}${forecastBandNote(analysis)}</small></div><div><span>Data age</span><strong>${age.stale ? '<span class="flag-warn">' : ""}${ageLabel(age.hours)}${cachedRun ? " · cached" : ""}${age.stale ? " · stale</span>" : ""}</strong><small>${escapeHtml(asOf)}</small></div><div><span>Evidence strength</span><strong>${convictionLabel(analysis.confidence)} · ${confidencePct}%</strong><small id="track-record-${ticker}" class="track-record"></small></div><div><span>Horizon</span><strong>${OUTLOOK_LABELS[state.outlook] || state.outlook}</strong><small>${profile.label} depth</small></div><div><span>Analyst coverage</span><strong>${analysis.error ? "n/a" : `${cov.available}/${cov.expected} analysts`}</strong>${!analysis.error && cov.split.available ? `<small>${splitLabel(cov.split)}</small>` : ""}${fallbacks.length ? `<small class="flag-warn">${fallbacks.map(escapeHtml).join(" · ")}</small>` : ""}</div><div><span>Suggested size</span><strong>${analysis.suggested_size_usd ? fmtUsd(analysis.suggested_size_usd) : "No position"}</strong></div></div>
+      ${gated ? `<div class="gate-banner"><span class="gate-chip">ajusté risque</span><span class="gate-line">${escapeHtml(gateLine(analysis))}</span>${downgradeFlag(analysis) ? `<small>⚠ ${escapeHtml(downgradeFlag(analysis))}</small>` : ""}</div>` : ""}
+      <div class="decision-facts"><div><span>Prix actuel</span><strong>${analysis.price != null ? `$${Number(analysis.price).toFixed(2)}` : "Indisponible"}</strong></div><div><span>${forecastHorizonLabel(analysis)}</span><strong>${analysis.forecast_price_5d != null ? `$${Number(analysis.forecast_price_5d).toFixed(2)} (${Number(analysis.forecast_change_5d_pct) >= 0 ? "+" : ""}${Number(analysis.forecast_change_5d_pct).toFixed(2)}%)` : "Indisponible"}</strong><small>${forecastMethodLabel(analysis)}${forecastBandNote(analysis)}</small></div><div><span>Âge des données</span><strong>${age.stale ? '<span class="flag-warn">' : ""}${ageLabel(age.hours)}${cachedRun ? " · en cache" : ""}${age.stale ? " · obsolète</span>" : ""}</strong><small>${escapeHtml(asOf)}</small></div><div><span>Solidité des preuves</span><strong>${convictionLabel(analysis.confidence)} · ${confidencePct}%</strong><small id="track-record-${ticker}" class="track-record"></small></div><div><span>Horizon</span><strong>${OUTLOOK_LABELS[state.outlook] || state.outlook}</strong><small>Profondeur ${profile.label}</small></div><div><span>Couverture analystes</span><strong>${analysis.error ? "n/d" : `${cov.available}/${cov.expected} analystes`}</strong>${!analysis.error && cov.split.available ? `<small>${splitLabel(cov.split)}</small>` : ""}${fallbacks.length ? `<small class="flag-warn">${fallbacks.map(escapeHtml).join(" · ")}</small>` : ""}</div><div><span>Taille suggérée</span><strong>${analysis.suggested_size_usd ? fmtUsd(analysis.suggested_size_usd) : "Aucune position"}</strong></div></div>
       <div class="call-read">
-        <div class="manager-conclusion"><span class="eyebrow">Why this call</span><p class="thesis">${escapeHtml(analysis.summary || analysis.error || "No manager summary was returned.")}</p></div>
+        <div class="manager-conclusion"><span class="eyebrow">Pourquoi cette décision</span><p class="thesis">${escapeHtml(analysis.summary || analysis.error || "Aucun résumé du gérant renvoyé.")}</p></div>
         ${conditions}
       </div>
-      ${analysis.error ? `<div class="risk-flags"><strong>Analysis unavailable</strong><span class="flag-action">⚠ ${escapeHtml(analysis.error)}</span></div>` : flags.length ? `<div class="risk-flags"><strong>Risk flags</strong>${flags.map((flag) => `<span class="flag-${flagKind(flag)}">${flagKind(flag) === "action" ? "⚠" : "ℹ"} ${escapeHtml(flag)}</span>`).join("")}</div>` : '<div class="risk-clear"><span aria-hidden="true">✓</span> No risk rules were triggered.</div>'}
+      ${analysis.error ? `<div class="risk-flags"><strong>Analyse indisponible</strong><span class="flag-action">⚠ ${escapeHtml(analysis.error)}</span></div>` : flags.length ? `<div class="risk-flags"><strong>Alertes de risque</strong>${flags.map((flag) => `<span class="flag-${flagKind(flag)}">${flagKind(flag) === "action" ? "⚠" : "ℹ"} ${escapeHtml(flag)}</span>`).join("")}</div>` : '<div class="risk-clear"><span aria-hidden="true">✓</span> Aucune règle de risque déclenchée.</div>'}
       ${concentrationBlock(analysis)}
       ${runMeta}
     </div>
@@ -483,26 +483,26 @@ export function renderResultCard(analysis) {
 </div>
     <div class="chat-block">
       <button class="chat-toggle" id="chat-toggle-${ticker}" type="button" aria-expanded="false" aria-controls="chat-panel-${ticker}">
-        <span class="chat-toggle-icon" aria-hidden="true">${ICONS.manager}</span>Chat with Portfolio Manager
+        <span class="chat-toggle-icon" aria-hidden="true">${ICONS.manager}</span>Discuter avec le gérant
       </button>
       <div class="chat-panel" id="chat-panel-${ticker}" hidden>
-        <div class="chat-messages" id="chat-msgs-${ticker}" role="log" aria-label="Conversation with the portfolio manager about ${escapeAttr(ticker)}"></div>
+        <div class="chat-messages" id="chat-msgs-${ticker}" role="log" aria-label="Conversation avec le gérant de portefeuille au sujet de ${escapeAttr(ticker)}"></div>
         <form class="chat-form" id="chat-form-${ticker}">
           <input id="chat-input-${ticker}" type="text" maxlength="2000" autocomplete="off"
-                 placeholder="Ask anything, e.g. should I invest in this outside my portfolio?"
-                 aria-label="Question for the portfolio manager about ${escapeAttr(ticker)}">
-          <button class="chat-send" id="chat-send-${ticker}" type="submit">Send</button>
+                 placeholder="Posez une question, ex. devrais-je investir en dehors de mon portefeuille ?"
+                 aria-label="Question pour le gérant au sujet de ${escapeAttr(ticker)}">
+          <button class="chat-send" id="chat-send-${ticker}" type="submit">Envoyer</button>
         </form>
-        <p class="chat-hint">Grounded in this run's research · educational simulation, not advice</p>
+        <p class="chat-hint">Appuyé sur les recherches de cette analyse · simulation pédagogique, pas un conseil</p>
       </div>
     </div>`}
     <div class="result-detail" id="${detailId}" hidden>
-      <section class="result-block price-context" aria-labelledby="price-title-${ticker}"><div class="block-heading"><h3 id="price-title-${ticker}">Price context</h3></div><div class="chart-holder" id="price-chart-${ticker}"><p class="hint">The six-month price chart loads when this panel opens.</p></div></section>
-      <section class="result-block" aria-labelledby="debate-title-${ticker}"><div class="block-heading"><h3 id="debate-title-${ticker}">Bull vs bear</h3></div><div class="tug" role="img" aria-label="Bull case strength ${bullConf}% versus bear case strength ${bearConf}%${judged ? ", judge-calibrated" : ""}"><span class="tug-bull" style="width:${bullShare}%"></span><span class="tug-bear" style="width:${100 - bullShare}%"></span></div><div class="tug-labels"><span class="tug-bull-label">▲ Bull ${bullConf}%</span><span class="tug-bear-label">${bearConf}% Bear ▼</span></div>${judgeVerdict}<div class="debate"><article class="debate-side bull-side"><div class="mc-title">▲ Bull case</div><p class="mc-sum">${escapeHtml(analysis.bull?.summary || analysis.bull_case || "No bull case was returned.")}</p></article><article class="debate-side bear-side"><div class="mc-title">▼ Bear case</div><p class="mc-sum">${escapeHtml(analysis.bear?.summary || analysis.bear_case || "No bear case was returned.")}</p></article></div></section>
-      <section class="result-block" aria-labelledby="evidence-title-${ticker}"><div class="block-heading"><h3 id="evidence-title-${ticker}">Analyst evidence</h3></div><div class="grid-3">${evidenceHtml}</div>${skippedResearch.length ? `<p class="hint">Skipped for speed: ${skippedResearch.map((key) => EVIDENCE_META[key].title).join(" · ")}</p>` : ""}</section>
+      <section class="result-block price-context" aria-labelledby="price-title-${ticker}"><div class="block-heading"><h3 id="price-title-${ticker}">Contexte des prix</h3></div><div class="chart-holder" id="price-chart-${ticker}"><p class="hint">Le graphique sur 6 mois se charge à l'ouverture de ce panneau.</p></div></section>
+      <section class="result-block" aria-labelledby="debate-title-${ticker}"><div class="block-heading"><h3 id="debate-title-${ticker}">Haussier vs baissier</h3></div><div class="tug" role="img" aria-label="Force du scénario haussier ${bullConf}% contre scénario baissier ${bearConf}%${judged ? ", calibré par le juge" : ""}"><span class="tug-bull" style="width:${bullShare}%"></span><span class="tug-bear" style="width:${100 - bullShare}%"></span></div><div class="tug-labels"><span class="tug-bull-label">▲ Haussier ${bullConf}%</span><span class="tug-bear-label">${bearConf}% Baissier ▼</span></div>${judgeVerdict}<div class="debate"><article class="debate-side bull-side"><div class="mc-title">▲ Thèse haussière</div><p class="mc-sum">${escapeHtml(analysis.bull?.summary || analysis.bull_case || "Aucune thèse haussière renvoyée.")}</p></article><article class="debate-side bear-side"><div class="mc-title">▼ Thèse baissière</div><p class="mc-sum">${escapeHtml(analysis.bear?.summary || analysis.bear_case || "Aucune thèse baissière renvoyée.")}</p></article></div></section>
+      <section class="result-block" aria-labelledby="evidence-title-${ticker}"><div class="block-heading"><h3 id="evidence-title-${ticker}">Éléments des analystes</h3></div><div class="grid-3">${evidenceHtml}</div>${skippedResearch.length ? `<p class="hint">Ignorés pour la rapidité : ${skippedResearch.map((key) => EVIDENCE_META[key].title).join(" · ")}</p>` : ""}</section>
       <section class="result-block sources-block" aria-labelledby="sources-title-${ticker}"><div class="block-heading"><h3 id="sources-title-${ticker}">Sources</h3><p>${escapeHtml(providerText(analysis.providers))}</p></div>${renderSources(analysis.source_references)}</section>
       ${renderTrackRecord(analysis, ticker)}
-      <div class="result-actions">${tradeNote}<div class="add-row${window.BTA_FEATURES?.watchlist && !state.runIncognito ? " watch-row" : ""}">${watchControls}${compareLink}${printBtn}<button class="secondary-btn retry-btn" type="button">Retry ${escapeHtml(ticker)}</button></div></div>
+      <div class="result-actions">${tradeNote}<div class="add-row${window.BTA_FEATURES?.watchlist && !state.runIncognito ? " watch-row" : ""}">${watchControls}${compareLink}${printBtn}<button class="secondary-btn retry-btn" type="button">Relancer ${escapeHtml(ticker)}</button></div></div>
     </div>`;
 
   const existing = $(`result-${ticker}`);
@@ -577,11 +577,11 @@ function printBrief(card) {
   const stamp = document.createElement("p");
   stamp.className = "print-stamp";
   stamp.textContent = [
-    "BetterTradingAgents decision brief",
+    "BetterTradingAgents — synthèse d'analyse",
     analysis.ticker || "",
-    `analyzed ${analysis.as_of ? formatDateTime(analysis.as_of) : "at an unknown time"}`,
-    `printed ${new Date().toLocaleString()}`,
-    "Educational research simulation, not investment advice.",
+    `analysé ${analysis.as_of ? formatDateTime(analysis.as_of) : "à une date inconnue"}`,
+    `imprimé le ${new Date().toLocaleString()}`,
+    "Simulation pédagogique de recherche, pas un conseil d'investissement.",
   ].filter(Boolean).join(" · ");
   card.appendChild(stamp);
   card.classList.add("print-target");

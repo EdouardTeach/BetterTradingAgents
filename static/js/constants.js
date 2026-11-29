@@ -14,17 +14,23 @@ export const ICONS = {
 };
 
 export const AGENTS = [
-  { key: "market", label: "Market", stage: "Research" },
-  { key: "technical", label: "Technical", stage: "Research" },
-  { key: "fundamental", label: "Fundamentals", stage: "Research" },
-  { key: "news", label: "News", stage: "Research" },
+  { key: "market", label: "Marché", stage: "Research" },
+  { key: "technical", label: "Technique", stage: "Research" },
+  { key: "fundamental", label: "Fondamentaux", stage: "Research" },
+  { key: "news", label: "Actualités", stage: "Research" },
   { key: "sentiment", label: "Sentiment", stage: "Research" },
-  { key: "forecast", label: "Forecast", stage: "Research" },
-  { key: "bull", label: "Bull", stage: "Debate" },
-  { key: "bear", label: "Bear", stage: "Debate" },
-  { key: "judge", label: "Judge", stage: "Debate", judge: true },
-  { key: "manager", label: "Portfolio manager", stage: "Decision" },
+  { key: "forecast", label: "Prévisions", stage: "Research" },
+  { key: "bull", label: "Haussier", stage: "Debate" },
+  { key: "bear", label: "Baissier", stage: "Debate" },
+  { key: "judge", label: "Juge", stage: "Debate", judge: true },
+  { key: "manager", label: "Gérant de portefeuille", stage: "Decision" },
 ];
+
+export const STAGE_LABELS = {
+  Research: "Recherche",
+  Debate: "Débat",
+  Decision: "Décision",
+};
 
 export const RESEARCH_KEYS = ["market", "technical", "fundamental", "news", "sentiment", "forecast"];
 
@@ -42,15 +48,15 @@ export const ADVANCED_OPEN_KEY = "bta:advancedOpen";
 export const OUTLOOK_KEY = "bta:outlook";
 export const DEPTH_KEY = "bta:depth";
 export const DEPTH_PROFILES = {
-  fast: { label: "Fast", research: ["technical", "forecast"], debate: false },
+  fast: { label: "Rapide", research: ["technical", "forecast"], debate: false },
   pro: { label: "Pro", research: ["market", "technical", "news", "forecast"] },
   max: { label: "Max", research: ["market", "technical", "fundamental", "news", "forecast", "sentiment"], judge: true },
 };
 export const EVIDENCE_META = {
-  market: { title: "Market" },
-  technical: { title: "Technical" },
-  fundamental: { title: "Fundamentals" },
-  news: { title: "News" },
+  market: { title: "Marché" },
+  technical: { title: "Technique" },
+  fundamental: { title: "Fondamentaux" },
+  news: { title: "Actualités" },
   sentiment: { title: "Sentiment" },
-  forecast: { title: "Forecast" },
+  forecast: { title: "Prévisions" },
 };

@@ -19,26 +19,26 @@ export async function saveToWatchlist(ticker, runId, note = "") {
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(
-        (typeof body.detail === "string" && body.detail) || `failed (${response.status})`
+        (typeof body.detail === "string" && body.detail) || `échec (${response.status})`
       );
     }
     if (noteEl) {
       noteEl.textContent = body.already_watched
-        ? "✓ Already on watchlist (baseline kept)"
-        : "✓ Saved to watchlist";
+        ? "✓ Déjà suivi (référence conservée)"
+        : "✓ Enregistré dans la liste de suivi";
       noteEl.classList.remove("hidden");
     }
     showToast(
       body.already_watched
-        ? `${ticker} is already on the watchlist`
-        : `${ticker} saved to watchlist`
+        ? `${ticker} est déjà dans la liste de suivi`
+        : `${ticker} enregistré dans la liste de suivi`
     );
     if (button) {
-      button.textContent = "Watching";
+      button.textContent = "Suivi";
       button.disabled = true;
     }
   } catch (error) {
-    showToast(`Could not save ${ticker}: ${error.message}`, true);
+    showToast(`Impossible d'enregistrer ${ticker} : ${error.message}`, true);
     if (button) button.disabled = false;
   }
 }
