@@ -98,7 +98,10 @@ if [[ ! -x "$APPIMAGETOOL" ]]; then
     "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
   chmod 0755 "$APPIMAGETOOL"
 fi
-ARCH=x86_64 "$APPIMAGETOOL" "$APPDIR" "$OUTPUT"
-chmod 0755 "$OUTPUT"
+TMP_OUTPUT="${OUTPUT}.tmp"
+rm -f -- "$TMP_OUTPUT"
+ARCH=x86_64 "$APPIMAGETOOL" "$APPDIR" "$TMP_OUTPUT"
+chmod 0755 "$TMP_OUTPUT"
+mv -f -- "$TMP_OUTPUT" "$OUTPUT"
 file "$OUTPUT"
 echo "AppImage créée : $OUTPUT"
