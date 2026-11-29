@@ -12,6 +12,8 @@ export const {
   escapeHtml,
   evidenceLabel,
   fmtCostUsd,
+  fmtMoney,
+  fmtMoney0,
   getClientId,
   showToast,
   t,

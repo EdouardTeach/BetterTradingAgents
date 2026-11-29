@@ -248,6 +248,22 @@ class Settings:
     )
     # Server port for `uv run app`; when busy, the next free port is used.
     app_port: int = min(max(int(_env("APP_PORT", "8000")), 1), 65535)
+    # Paper trading engine: "alpaca" (US Alpaca paper account, default) or
+    # "local" (SQLite simulated worldwide wallet supporting EU/UK/Asia/US).
+    paper_broker_mode: str = (
+        _env("PAPER_BROKER_MODE", "alpaca").strip().lower()
+        if _env("PAPER_BROKER_MODE", "alpaca").strip().lower() in ("alpaca", "local")
+        else "alpaca"
+    )
+    local_paper_currency: str = (
+        _env("LOCAL_PAPER_CURRENCY", "EUR").strip().upper()
+        if _env("LOCAL_PAPER_CURRENCY", "EUR").strip().upper()
+        in ("EUR", "USD", "GBP", "CHF", "JPY", "CAD", "AUD", "HKD")
+        else "EUR"
+    )
+    local_paper_starting_cash: float = max(
+        100.0, float(_env("LOCAL_PAPER_STARTING_CASH", "100000"))
+    )
     alpaca_max_order_usd: float = float(_env("ALPACA_MAX_ORDER_USD", "10000"))
     alpaca_max_orders_per_day: int = int(_env("ALPACA_MAX_ORDERS_PER_DAY", "20"))
     alpaca_max_decision_age_hours: float = float(
@@ -290,6 +306,12 @@ class Settings:
     automation_min_confidence: float = float(_env("AUTOMATION_MIN_CONFIDENCE", "0.65"))
     automation_outlook: str = _env("AUTOMATION_OUTLOOK", "short_term")
     automation_depth: str = _env("AUTOMATION_DEPTH", "pro")
+    automation_market: str = (
+        _env("AUTOMATION_MARKET", "us").strip().lower()
+        if _env("AUTOMATION_MARKET", "us").strip().lower()
+        in ("us", "eu", "uk", "asia", "global")
+        else "us"
+    )
     automation_allow_sells: bool = _env("AUTOMATION_ALLOW_SELLS", "1").lower() in (
         "1",
         "true",

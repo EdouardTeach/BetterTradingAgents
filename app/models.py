@@ -174,6 +174,7 @@ class StockAnalysis(BaseModel):
 
     ticker: str
     company_name: str = ""
+    currency: str = "USD"
     price: float | None = None
     forecast_price_5d: float | None = None
     forecast_change_5d_pct: float | None = None
@@ -496,6 +497,8 @@ class BrokerStatus(BaseModel):
 
     configured: bool = False
     enabled: bool = False
+    mode: str = "alpaca"  # "alpaca" | "local"
+    currency: str = "USD"
     paper_url: str = "https://docs.alpaca.markets/us/docs/paper-trading"
     max_order_usd: float = 0.0  # 0 = no cap recorded (unconfigured)
 
@@ -538,7 +541,7 @@ class EquityMark(BaseModel):
 
 
 class BrokerAccount(BaseModel):
-    """Mapped Alpaca paper account snapshot."""
+    """Mapped paper account snapshot (Alpaca or local wallet)."""
 
     account_number: str = ""
     status: str = ""
@@ -547,10 +550,12 @@ class BrokerAccount(BaseModel):
     buying_power: float | None = None
     last_equity: float | None = None
     trading_blocked: bool = False
+    currency: str = "USD"
+    mode: str = "alpaca"
 
 
 class BrokerPosition(BaseModel):
-    """Mapped open Alpaca paper position."""
+    """Mapped open paper position."""
 
     symbol: str
     quantity: float
@@ -562,6 +567,7 @@ class BrokerPosition(BaseModel):
     market_value: float | None = None
     unrealized_pl: float | None = None
     unrealized_plpc: float | None = None
+    currency: str = "USD"
 
 
 class BrokerOrder(BaseModel):

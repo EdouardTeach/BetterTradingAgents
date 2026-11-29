@@ -39,6 +39,7 @@ and reason per UTC day, each attempt recorded before the order goes out.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import logging
 import time
@@ -361,23 +362,38 @@ def _automation_deployed() -> float:
     return max(0.0, totals.get("buy", 0.0) - totals.get("sell", 0.0))
 
 
-async def _bear_market() -> bool | None:
-    """True when SPY sits below its 200-day average (wiki Roadmap P2.4).
-    None when the answer is unknown - too little history or a fetch failure -
-    and the brake then fails open: a data outage must not silently halt
-    exits-and-research sessions, and a BUY still passes every other guard."""
+async def _call_bear_market(tickers: tuple[str, ...] | list[str]) -> bool | None:
+    """Invoke `_bear_market`, staying compatible with 0-arg test stubs."""
+    fn = _bear_market
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        params = {}
+    return await fn(tickers) if params else await fn()  # type: ignore[misc]
+
+
+async def _bear_market(tickers: tuple[str, ...] | list[str] = ()) -> bool | None:
+    """True when the target market benchmark sits below its 200-day average.
+
+    Defaults to SPY for US/mixed sessions (and checks with 0 args); uses the
+    regional index when all tickers belong to a single non-US market.
+    """
+    from app.markets import benchmark_for_ticker
     from app.tools.market_data import get_closes_between
+
+    benchmarks = {benchmark_for_ticker(t) for t in tickers} if tickers else {"SPY"}
+    benchmark = next(iter(benchmarks)) if len(benchmarks) == 1 else "SPY"
 
     start = (date.today() - timedelta(days=310)).isoformat()
     end = (date.today() + timedelta(days=1)).isoformat()
     try:
-        closes = await get_closes_between("SPY", start, end)
+        closes = await get_closes_between(benchmark, start, end)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("[automation] bear-market check failed (not braking): %s", exc)
+        logger.warning("[automation] bear-market check (%s) failed (not braking): %s", benchmark, exc)
         return None
     if len(closes) < 200:
         logger.warning(
-            "[automation] only %d SPY closes, need 200; not braking", len(closes)
+            "[automation] only %d %s closes, need 200; not braking", len(closes), benchmark
         )
         return None
     window = [closes[day] for day in sorted(closes)[-200:]]
@@ -713,10 +729,13 @@ async def _run_session_locked(trigger: str) -> AutomationSession:
     try:
         from app.discovery import discover_stocks
 
+        kwargs = {"exclude": exclude}
+        if settings.automation_market != "us":
+            kwargs["market"] = settings.automation_market
         discovery = await discover_stocks(
             normalize_outlook(settings.automation_outlook),
             settings.automation_candidates,
-            exclude=exclude,
+            **kwargs,
         )
         candidates = [t for t in discovery["tickers"] if t not in held_map]
         if exclude:
@@ -789,7 +808,7 @@ async def _run_session_locked(trigger: str) -> AutomationSession:
                 # One SPY read per session decides the bear-market brake for
                 # every BUY below (None = unknown, brake fails open).
                 bear = (
-                    await _bear_market()
+                    await _call_bear_market(tickers)
                     if any(
                         not a.error and a.decision == "BUY" for a in results.values()
                     )
@@ -917,7 +936,14 @@ async def _act_on_decision(
                 ticker=ticker, side="buy", notional=notional, status="skipped",
                 error="decision has no reference price to size shares from",
             )
-        qty = broker.clean_qty(notional / analysis.price)
+        ref_price_acct = analysis.price
+        acct_ccy = getattr(account, "currency", "USD") or "USD"
+        stock_ccy = getattr(analysis, "currency", "USD") or "USD"
+        if stock_ccy != acct_ccy:
+            from app.tools.market_data import get_fx_rate
+
+            ref_price_acct = analysis.price * await get_fx_rate(stock_ccy, acct_ccy)
+        qty = broker.clean_qty(notional / ref_price_acct)
         if qty <= 0:
             return AutomationOrderOutcome(
                 ticker=ticker, side="buy", notional=notional, status="skipped",

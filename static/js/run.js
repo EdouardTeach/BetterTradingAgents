@@ -131,7 +131,8 @@ export async function feelingLucky() {
   button.textContent = t("Recherche sur le marché…", "Screening market…");
   hideError();
   try {
-    const response = await fetch(`/api/discover?outlook=${encodeURIComponent(state.outlook)}`);
+    const market = $("market-select")?.value || "us";
+    const response = await fetch(`/api/discover?outlook=${encodeURIComponent(state.outlook)}&market=${encodeURIComponent(market)}`);
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.detail || `${t("échec du filtrage", "screen failed")} (${response.status})`);
     setTickerTags(payload.tickers.join(","));

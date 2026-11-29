@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from alpaca.trading.client import TradingClient
 
 from app.config import settings
+from app.markets import benchmark_for_ticker, default_currency_for_ticker
 from app.models import (
     BrokerAccount,
     BrokerOrder,
@@ -163,11 +164,30 @@ def _text(value) -> str:
     return str(value.value if isinstance(value, Enum) else value or "")
 
 
+def _is_local_mode() -> bool:
+    return settings.paper_broker_mode == "local"
+
+
+def _configured() -> bool:
+    return _is_local_mode() or settings.alpaca_configured
+
+
 async def status() -> BrokerStatus:
     """Config read only, no HTTP call: the page can render before any fetch."""
+    if _is_local_mode():
+        return BrokerStatus(
+            configured=True,
+            enabled=settings.alpaca_trading_enabled,
+            mode="local",
+            currency=settings.local_paper_currency,
+            paper_url="",
+            max_order_usd=settings.alpaca_max_order_usd,
+        )
     return BrokerStatus(
         configured=settings.alpaca_configured,
         enabled=settings.alpaca_trading_enabled,
+        mode="alpaca",
+        currency="USD",
         paper_url=PAPER_DOCS_URL,
         max_order_usd=settings.alpaca_max_order_usd,
     )
@@ -175,6 +195,9 @@ async def status() -> BrokerStatus:
 
 async def clock() -> dict:
     """Market calendar: whether the paper market is open right now."""
+    if _is_local_mode():
+        is_weekday = datetime.now(timezone.utc).weekday() < 5
+        return {"is_open": is_weekday, "next_open": ""}
 
     def _fetch():
         raw = _client().get_clock()
@@ -193,20 +216,24 @@ async def account() -> BrokerAccount:
     (P2.3 drawdown brake baseline), best-effort: a mark write must never
     fail the account read it rides on.
     """
+    if _is_local_mode():
+        snapshot = await _local_account()
+    else:
+        def _fetch() -> BrokerAccount:
+            raw = _client().get_account()
+            return BrokerAccount(
+                account_number=raw.account_number or "",
+                status=_text(raw.status),
+                equity=_f(raw.equity),
+                cash=_f(raw.cash),
+                buying_power=_f(raw.buying_power),
+                last_equity=_f(raw.last_equity),
+                trading_blocked=bool(raw.trading_blocked),
+                currency="USD",
+                mode="alpaca",
+            )
 
-    def _fetch() -> BrokerAccount:
-        raw = _client().get_account()
-        return BrokerAccount(
-            account_number=raw.account_number or "",
-            status=_text(raw.status),
-            equity=_f(raw.equity),
-            cash=_f(raw.cash),
-            buying_power=_f(raw.buying_power),
-            last_equity=_f(raw.last_equity),
-            trading_blocked=bool(raw.trading_blocked),
-        )
-
-    snapshot = await _call(_fetch)
+        snapshot = await _call(_fetch)
     if snapshot.equity is not None:
         try:
             await asyncio.to_thread(_ratchet_high_water, snapshot.equity)
@@ -263,7 +290,7 @@ async def reset_equity_mark(note: str = "") -> EquityMark:
     the baseline moved; the caller cannot set the mark to anything but the
     live equity, so this can never be used to disable the brake outright.
     """
-    if not settings.alpaca_configured:
+    if not _configured():
         raise BrokerNotConfigured("paper trading is not configured")
     snapshot = await account()
     if snapshot.equity is None:
@@ -288,6 +315,8 @@ async def reset_equity_mark(note: str = "") -> EquityMark:
 
 async def positions() -> list[BrokerPosition]:
     """Fresh open paper positions."""
+    if _is_local_mode():
+        return await _local_positions_with_marks()
 
     def _fetch() -> list[BrokerPosition]:
         return [
@@ -300,6 +329,7 @@ async def positions() -> list[BrokerPosition]:
                 market_value=_f(row.market_value),
                 unrealized_pl=_f(row.unrealized_pl),
                 unrealized_plpc=_f(row.unrealized_plpc),
+                currency="USD",
             )
             for row in _client().get_all_positions()
         ]
@@ -372,15 +402,327 @@ async def init() -> None:
                 """
             )
             connection.execute("INSERT OR IGNORE INTO equity_hwm (id) VALUES (1)")
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS local_paper_account (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    cash REAL NOT NULL,
+                    currency TEXT NOT NULL DEFAULT 'EUR',
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS local_paper_positions (
+                    symbol TEXT PRIMARY KEY,
+                    quantity REAL NOT NULL,
+                    avg_entry_price REAL NOT NULL,
+                    currency TEXT NOT NULL DEFAULT 'USD',
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+                )
+                """
+            )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS local_paper_equity (
+                    day TEXT PRIMARY KEY,
+                    equity REAL NOT NULL
+                )
+                """
+            )
 
     await asyncio.to_thread(_ddl)
-    if not settings.alpaca_configured:
+    if _is_local_mode():
+        logger.info(
+            "[broker] local worldwide paper wallet active (%s) | submissions=%s",
+            settings.local_paper_currency,
+            "on" if settings.alpaca_trading_enabled else "off (kill switch)",
+        )
+    elif not settings.alpaca_configured:
         logger.info("[broker] paper trading not configured (dormant)")
     else:
         logger.info(
             "[broker] Alpaca paper connection configured | submissions=%s",
             "on" if settings.alpaca_trading_enabled else "off (kill switch)",
         )
+
+
+# ---- local worldwide wallet (SQLite simulated ledger) ----------------------
+
+
+def _ensure_local_account_row() -> dict:
+    """Return the single local_paper_account row, seeding on first use."""
+    with _connect() as connection:
+        row = connection.execute(
+            "SELECT cash, currency FROM local_paper_account WHERE id = 1"
+        ).fetchone()
+        if row is None:
+            cash = float(settings.local_paper_starting_cash)
+            currency = settings.local_paper_currency
+            connection.execute(
+                "INSERT INTO local_paper_account (id, cash, currency) VALUES (1, ?, ?)",
+                (cash, currency),
+            )
+            return {"cash": cash, "currency": currency}
+        return {"cash": float(row["cash"]), "currency": settings.local_paper_currency}
+
+
+def _read_local_positions() -> list[dict]:
+    with _connect() as connection:
+        rows = connection.execute(
+            "SELECT symbol, quantity, avg_entry_price, currency FROM local_paper_positions ORDER BY symbol"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+async def _local_positions_with_marks() -> list[BrokerPosition]:
+    from app.tools.market_data import get_current_price
+
+    rows = await asyncio.to_thread(_read_local_positions)
+    if not rows:
+        return []
+    prices = await asyncio.gather(*(get_current_price(row["symbol"]) for row in rows))
+    out: list[BrokerPosition] = []
+    for row, live in zip(rows, prices):
+        qty = float(row["quantity"])
+        entry = float(row["avg_entry_price"])
+        cur = float(live) if live is not None else entry
+        mv = round(qty * cur, 2)
+        upl = round((cur - entry) * qty, 2)
+        uplpc = round((cur / entry - 1), 6) if entry > 0 else None
+        out.append(
+            BrokerPosition(
+                symbol=row["symbol"],
+                quantity=qty,
+                available=qty,
+                avg_entry_price=entry,
+                current_price=round(cur, 4),
+                market_value=mv,
+                unrealized_pl=upl,
+                unrealized_plpc=uplpc,
+                currency=row["currency"] or default_currency_for_ticker(row["symbol"]),
+            )
+        )
+    return out
+
+
+async def _local_account() -> BrokerAccount:
+    from app.tools.market_data import get_fx_rate
+
+    acct = await asyncio.to_thread(_ensure_local_account_row)
+    cash = acct["cash"]
+    acct_ccy = acct["currency"]
+    pos_list = await _local_positions_with_marks()
+    pos_equity = 0.0
+    if pos_list:
+        fx_rates = await asyncio.gather(
+            *(get_fx_rate(p.currency, acct_ccy) for p in pos_list)
+        )
+        pos_equity = sum(
+            float(p.market_value or 0.0) * fx for p, fx in zip(pos_list, fx_rates)
+        )
+    total_equity = round(cash + pos_equity, 2)
+
+    def _record_and_last() -> float:
+        with _connect() as connection:
+            prev = connection.execute(
+                "SELECT equity FROM local_paper_equity WHERE day < date('now') ORDER BY day DESC LIMIT 1"
+            ).fetchone()
+            last_eq = float(prev["equity"]) if prev else total_equity
+            connection.execute(
+                """
+                INSERT INTO local_paper_equity (day, equity) VALUES (date('now'), ?)
+                ON CONFLICT(day) DO UPDATE SET equity = excluded.equity
+                """,
+                (total_equity,),
+            )
+        return last_eq
+
+    last_equity = await asyncio.to_thread(_record_and_last)
+    return BrokerAccount(
+        account_number="LOCAL-WORLDWIDE",
+        status="ACTIVE",
+        equity=total_equity,
+        cash=round(cash, 2),
+        buying_power=round(cash, 2),
+        last_equity=round(last_equity, 2),
+        trading_blocked=False,
+        currency=acct_ccy,
+        mode="local",
+    )
+
+
+async def reset_local_account() -> BrokerAccount:
+    """Reset local worldwide paper wallet cash, positions, and equity baseline."""
+    starting = float(settings.local_paper_starting_cash)
+    currency = settings.local_paper_currency
+
+    def _reset() -> None:
+        with _connect() as connection:
+            connection.execute("DELETE FROM local_paper_positions")
+            connection.execute("DELETE FROM local_paper_equity")
+            connection.execute(
+                """
+                INSERT INTO local_paper_account (id, cash, currency, updated_at)
+                VALUES (1, ?, ?, datetime('now'))
+                ON CONFLICT(id) DO UPDATE SET
+                    cash = excluded.cash,
+                    currency = excluded.currency,
+                    updated_at = excluded.updated_at
+                """,
+                (starting, currency),
+            )
+            connection.execute(
+                """
+                UPDATE equity_hwm
+                SET high_water = ?, marked_at = datetime('now'), note = 'local wallet reset'
+                WHERE id = 1
+                """,
+                (starting,),
+            )
+
+    await asyncio.to_thread(_reset)
+    return await account()
+
+
+def _apply_local_fill_db(
+    client_order_id: str,
+    ticker: str,
+    side: str,
+    qty: float,
+    fill_price: float,
+    stock_currency: str,
+    fx_rate: float,
+) -> None:
+    """Execute one simulated fill against local SQLite cash and positions."""
+    notional_acct = round(qty * fill_price * fx_rate, 2)
+    with _connect() as connection:
+        acct = connection.execute(
+            "SELECT cash FROM local_paper_account WHERE id = 1"
+        ).fetchone()
+        if acct is None:
+            cash = float(settings.local_paper_starting_cash)
+            connection.execute(
+                "INSERT INTO local_paper_account (id, cash, currency) VALUES (1, ?, ?)",
+                (cash, settings.local_paper_currency),
+            )
+        else:
+            cash = float(acct["cash"])
+
+        pos = connection.execute(
+            "SELECT quantity, avg_entry_price, currency FROM local_paper_positions WHERE symbol = ?",
+            (ticker,),
+        ).fetchone()
+
+        if side == "buy":
+            if notional_acct > cash + 1e-6:
+                raise BrokerRuleError(
+                    f"insufficient local cash ({cash:,.2f} {settings.local_paper_currency} < {notional_acct:,.2f})",
+                    status_code=400,
+                )
+            new_cash = round(cash - notional_acct, 2)
+            if pos is None:
+                connection.execute(
+                    "INSERT INTO local_paper_positions (symbol, quantity, avg_entry_price, currency) "
+                    "VALUES (?, ?, ?, ?)",
+                    (ticker, qty, fill_price, stock_currency),
+                )
+            else:
+                old_qty = float(pos["quantity"])
+                old_entry = float(pos["avg_entry_price"])
+                new_qty = round(old_qty + qty, 6)
+                new_avg = round((old_qty * old_entry + qty * fill_price) / new_qty, 4)
+                connection.execute(
+                    "UPDATE local_paper_positions SET quantity = ?, avg_entry_price = ?, "
+                    "currency = ?, updated_at = datetime('now') WHERE symbol = ?",
+                    (new_qty, new_avg, stock_currency, ticker),
+                )
+        else:
+            if pos is None or float(pos["quantity"]) <= 0:
+                raise BrokerRuleError(
+                    f"no local paper position in {ticker} to sell", status_code=400
+                )
+            old_qty = float(pos["quantity"])
+            sell_qty = min(qty, old_qty)
+            proceeds_acct = round(sell_qty * fill_price * fx_rate, 2)
+            new_cash = round(cash + proceeds_acct, 2)
+            rem_qty = round(old_qty - sell_qty, 6)
+            if rem_qty <= 1e-6:
+                connection.execute(
+                    "DELETE FROM local_paper_positions WHERE symbol = ?", (ticker,)
+                )
+            else:
+                connection.execute(
+                    "UPDATE local_paper_positions SET quantity = ?, updated_at = datetime('now') "
+                    "WHERE symbol = ?",
+                    (rem_qty, ticker),
+                )
+            qty = sell_qty
+
+        connection.execute(
+            "UPDATE local_paper_account SET cash = ?, updated_at = datetime('now') WHERE id = 1",
+            (new_cash,),
+        )
+        connection.execute(
+            """
+            UPDATE broker_orders
+            SET status = 'filled',
+                alpaca_order_id = ?,
+                filled_qty = ?,
+                filled_avg_price = ?,
+                updated_at = datetime('now')
+            WHERE client_order_id = ?
+            """,
+            (f"local-{client_order_id[:12]}", qty, fill_price, client_order_id),
+        )
+
+
+async def _submit_local_order(
+    client_order_id: str,
+    ticker: str,
+    side: str,
+    qty: float,
+    ref_price: float | None,
+    stock_currency: str,
+) -> BrokerOrder:
+    from app.tools.market_data import get_current_price, get_fx_rate
+
+    live = await get_current_price(ticker)
+    fill_price = float(live) if live is not None and live > 0 else float(ref_price or 0.0)
+    if fill_price <= 0:
+        await asyncio.to_thread(
+            _update_order,
+            client_order_id,
+            status="rejected",
+            error="no reference or live price available for local fill",
+        )
+        raise BrokerRuleError("no reference or live price available", status_code=409)
+
+    fx_rate = await get_fx_rate(stock_currency, settings.local_paper_currency)
+    try:
+        await asyncio.to_thread(
+            _apply_local_fill_db,
+            client_order_id,
+            ticker,
+            side,
+            qty,
+            fill_price,
+            stock_currency,
+            fx_rate,
+        )
+    except BrokerRuleError as exc:
+        await asyncio.to_thread(
+            _update_order, client_order_id, status="rejected", error=str(exc)
+        )
+        raise
+    # Refresh daily equity snapshot after fill
+    try:
+        await account()
+    except Exception:  # noqa: BLE001
+        pass
+    row = await asyncio.to_thread(_get_order_row, client_order_id)
+    return _row_to_order(row)  # type: ignore[arg-type]
 
 
 
@@ -564,6 +906,8 @@ async def _raise_if_opposite_working(ticker: str, side: str) -> None:
     authority (local rows can be stale); on a read failure the check steps
     aside and Alpaca's own rejection stays the backstop.
     """
+    if _is_local_mode():
+        return
     opposite = "sell" if side == "buy" else "buy"
 
     def _fetch():
@@ -637,7 +981,7 @@ async def submit_order(run_id: str, ticker: str, side: str, qty: float) -> Broke
     ticker = ticker.strip().upper()
     if not TICKER_RE.match(ticker):
         raise BrokerRuleError(f"invalid ticker symbol: '{ticker}'")
-    if not settings.alpaca_configured:
+    if not _configured():
         raise BrokerNotConfigured(
             "Alpaca paper trading is not configured; add the API key ID and "
             "secret key on the Settings page"
@@ -680,6 +1024,7 @@ async def submit_order(run_id: str, ticker: str, side: str, qty: float) -> Broke
         )
 
     notional = 0.0
+    stock_currency = analysis.currency or default_currency_for_ticker(ticker)
     if side == "buy":
         ref_price = analysis.price
         if ref_price is None or ref_price <= 0:
@@ -687,16 +1032,23 @@ async def submit_order(run_id: str, ticker: str, side: str, qty: float) -> Broke
                 "the decision has no reference price; reanalyze before ordering",
                 status_code=409,
             )
-        if qty * ref_price > settings.alpaca_max_order_usd:
+        if _is_local_mode():
+            from app.tools.market_data import get_fx_rate
+
+            fx_rate = await get_fx_rate(stock_currency, settings.local_paper_currency)
+            notional_check = qty * ref_price * fx_rate
+        else:
+            notional_check = qty * ref_price
+        if notional_check > settings.alpaca_max_order_usd:
             raise BrokerRuleError(
-                f"{qty:g} shares at ${ref_price:,.2f} must not exceed "
-                f"{settings.alpaca_max_order_usd:,.0f} USD"
+                f"{qty:g} shares at {ref_price:,.2f} {stock_currency} must not exceed "
+                f"{settings.alpaca_max_order_usd:,.0f} {settings.local_paper_currency if _is_local_mode() else 'USD'}"
             )
-        if qty * ref_price < 1:
+        if notional_check < 1:
             raise BrokerRuleError(
                 "buy order must be worth at least 1 USD at the reference price"
             )
-        notional = round(qty * ref_price, 2)
+        notional = round(notional_check, 2)
 
     snapshot = await account()
     if snapshot.status != "ACTIVE" or snapshot.trading_blocked:
@@ -735,6 +1087,10 @@ async def submit_order(run_id: str, ticker: str, side: str, qty: float) -> Broke
             analysis.confidence,
             analysis.as_of,
         )
+    if _is_local_mode():
+        return await _submit_local_order(
+            client_order_id, ticker, side, qty, analysis.price, stock_currency
+        )
     return await _submit_market_order(client_order_id, ticker, side, qty)
 
 
@@ -755,7 +1111,7 @@ async def submit_exit_order(ticker: str, qty: float, reason: str) -> BrokerOrder
     ticker = ticker.strip().upper()
     if not TICKER_RE.match(ticker):
         raise BrokerRuleError(f"invalid ticker symbol: '{ticker}'")
-    if not settings.alpaca_configured:
+    if not _configured():
         raise BrokerNotConfigured(
             "Alpaca paper trading is not configured; add the API key ID and "
             "secret key on the Settings page"
@@ -806,6 +1162,10 @@ async def submit_exit_order(ticker: str, qty: float, reason: str) -> BrokerOrder
             None,
             None,
             note=reason,
+        )
+    if _is_local_mode():
+        return await _submit_local_order(
+            client_order_id, ticker, "sell", qty, None, default_currency_for_ticker(ticker)
         )
     return await _submit_market_order(client_order_id, ticker, "sell", qty)
 
@@ -872,15 +1232,13 @@ def _update_from_remote_order(client_order_id: str, order) -> None:
 
 
 async def refresh_order(client_order_id: str) -> BrokerOrder:
-    from alpaca.common.exceptions import APIError
-    """Reconcile one local row against Alpaca by client_order_id.
-
-    This is the single recovery path for pending_submit/unknown rows and the
-    reconcile-on-read step for the orders list.
-    """
+    """Reconcile one local row against Alpaca by client_order_id."""
     row = await asyncio.to_thread(_get_order_row, client_order_id)
     if row is None:
         raise BrokerRuleError(f"no order with client id {client_order_id}", status_code=404)
+    if _is_local_mode():
+        return _row_to_order(row)
+    from alpaca.common.exceptions import APIError
 
     def _fetch():
         return _client().get_order_by_client_id(client_order_id)
@@ -930,6 +1288,28 @@ async def list_orders(limit: int = 50) -> list[BrokerOrder]:
 
 async def equity(period: str = "1M") -> dict:
     """Paper-account equity timeseries for the performance card."""
+    if _is_local_mode():
+        days_map = {"1W": 7, "1M": 30, "3M": 90, "1A": 365}
+        days = days_map.get(period, 30)
+
+        def _local_series():
+            with _connect() as connection:
+                rows = connection.execute(
+                    "SELECT day, equity FROM local_paper_equity "
+                    f"WHERE day >= date('now', '-{days} days') ORDER BY day"
+                ).fetchall()
+            return rows
+
+        rows = await asyncio.to_thread(_local_series)
+        if not rows:
+            snap = await _local_account()
+            today = datetime.now(timezone.utc).date().isoformat()
+            return {"period": period, "dates": [today], "equity": [snap.equity or settings.local_paper_starting_cash]}
+        return {
+            "period": period,
+            "dates": [row["day"] for row in rows],
+            "equity": [float(row["equity"]) for row in rows],
+        }
 
     def _fetch():
         from alpaca.trading.requests import GetPortfolioHistoryRequest
@@ -957,12 +1337,7 @@ async def equity(period: str = "1M") -> dict:
 
 
 async def order_performance(limit: int = 50) -> list[dict]:
-    """Return since fill and alpha vs SPY for each filled order.
-
-    The window for the SPY comparison is the order's own placement date to
-    today, fetched once via get_closes_between; unpriced tickers are skipped
-    rather than shown as a fake zero.
-    """
+    """Return since fill and alpha vs the order's market benchmark for each fill."""
     from datetime import date, timedelta
 
     from app.tools.market_data import get_closes_between, get_current_price
@@ -982,20 +1357,23 @@ async def order_performance(limit: int = 50) -> list[dict]:
 
     end = (date.today() + timedelta(days=1)).isoformat()
     start = min(row["created_at"][:10] for row in rows)
-    results = await asyncio.gather(
-        get_closes_between("SPY", start, end),
-        *(get_current_price(row["ticker"]) for row in rows),
+    benchmarks = sorted({benchmark_for_ticker(row["ticker"]) for row in rows})
+    bench_results = await asyncio.gather(
+        *(get_closes_between(symbol, start, end) for symbol in benchmarks)
     )
-    spy, prices = results[0], results[1:]
+    bench_map = dict(zip(benchmarks, bench_results))
+    prices = await asyncio.gather(*(get_current_price(row["ticker"]) for row in rows))
 
     performance: list[dict] = []
     for row, price in zip(rows, prices):
         if price is None:
             continue
+        benchmark = benchmark_for_ticker(row["ticker"])
+        bench_closes = bench_map.get(benchmark, {})
         entry = float(row["filled_avg_price"])
         return_pct = round((price / entry - 1) * 100, 2)
         window = [
-            close for day, close in spy.items() if day >= row["created_at"][:10]
+            close for day, close in bench_closes.items() if day >= row["created_at"][:10]
         ]
         spy_pct = (
             round((window[-1] / window[0] - 1) * 100, 2) if len(window) >= 2 else None
@@ -1005,6 +1383,8 @@ async def order_performance(limit: int = 50) -> list[dict]:
                 "client_order_id": row["client_order_id"],
                 "run_id": row["run_id"],
                 "ticker": row["ticker"],
+                "currency": default_currency_for_ticker(row["ticker"]),
+                "benchmark": benchmark,
                 "side": row["side"],
                 "qty": row["qty"],
                 "notional": row["notional"],
@@ -1015,7 +1395,7 @@ async def order_performance(limit: int = 50) -> list[dict]:
                 "return_pct": return_pct,
                 "spy_return_pct": spy_pct,
                 # P2.9: a SELL's good outcome is the ticker underperforming
-                # SPY after the exit, so its alpha sign is a BUY's inverse.
+                # its benchmark after the exit, so its alpha sign is a BUY's inverse.
                 "alpha_pct": (
                     round((spy_pct - return_pct) if row["side"] == "sell" else (return_pct - spy_pct), 2)
                     if spy_pct is not None
@@ -1114,9 +1494,15 @@ def _write_sync_state(state: dict) -> None:
 
 
 async def sync_state(max_age_s: float = 0.0) -> dict:
-    """The stored sweep result; with `max_age_s`, refresh once when staler,
-    so a freshly opened page does not show a stale banner but polling tabs
-    still hit the broker at most once a minute."""
+    """The stored sweep result; with `max_age_s`, refresh once when staler."""
+    if _is_local_mode():
+        return {
+            "checked_at": time.time(),
+            "in_sync": True,
+            "reconciled": 0,
+            "drift": [],
+            "error": None,
+        }
     state = await asyncio.to_thread(_read_sync_state)
     if max_age_s and settings.alpaca_configured and (
         state["checked_at"] is None
@@ -1130,18 +1516,17 @@ async def sync_state(max_age_s: float = 0.0) -> dict:
 
 
 async def sync_once() -> dict:
+    """One reconciliation sweep (P2.3)."""
+    if _is_local_mode():
+        return {
+            "checked_at": time.time(),
+            "in_sync": True,
+            "reconciled": 0,
+            "drift": [],
+            "error": None,
+        }
     from alpaca.trading.enums import QueryOrderStatus
     from alpaca.trading.requests import GetOrdersRequest
-    """One reconciliation sweep (P2.3).
-
-    Every non-terminal local row is refreshed against Alpaca by client
-    order id: partial fills land in the row, and rows a crash left
-    pending_submit/unknown settle honestly (filled, or rejected when Alpaca
-    never saw them). Then Alpaca's own open orders are diffed against the
-    local set: anything open at the broker that this app has no row for is
-    drift, reported through the out-of-sync banner. Stores and returns the
-    state.
-    """
     if not settings.alpaca_configured:
         return await sync_state()
     reconciled = 0
@@ -1219,7 +1604,7 @@ async def sync_once() -> dict:
 async def reconcile_startup() -> None:
     """Recovery sweep at startup, before any new submission can be accepted:
     rows a crashed process left pending_submit/unknown settle here."""
-    if not settings.alpaca_configured:
+    if _is_local_mode() or not settings.alpaca_configured:
         return
     try:
         await sync_once()
@@ -1242,7 +1627,7 @@ async def _sync_loop() -> None:
 def start_sync_loop() -> None:
     """Spawn the interval reconciliation sweep (idempotent; app startup)."""
     global _sync_task
-    if not settings.alpaca_configured:
+    if _is_local_mode() or not settings.alpaca_configured:
         return
     if _sync_task is None or _sync_task.done():
         _sync_task = asyncio.create_task(_sync_loop(), name="broker-sync")

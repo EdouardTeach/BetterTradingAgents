@@ -220,7 +220,25 @@
   "Ce déploiement est protégé. Saisissez le jeton propriétaire pour continuer.": "This deployment is owner-protected. Enter the owner token to continue.",
   "Jeton propriétaire": "Owner token",
   "Se connecter": "Sign in",
-  "Au": "To"
+  "Au": "To",
+  "Zone de marché pour la découverte": "Discovery market region",
+  "Asie": "Asia",
+  "Monde": "Global",
+  "Activer le portefeuille simulé local (Monde · 100 000 €)": "Enable local paper wallet (Global · 100,000)",
+  "Réinitialiser le portefeuille local": "Reset local paper wallet",
+  "Indice réf.": "Benchmark",
+  "Les ordres sont désactivés (ALPACA_TRADING_ENABLED) ; la consultation du compte reste active.": "Submissions are disabled (ALPACA_TRADING_ENABLED); account reads still work.",
+  "Choisissez un moteur de simulation pour rendre cette page active (vos décisions deviennent des ordres simulés) : connectez un compte": "Choose a paper trading engine to bring this page live (decisions become simulated orders): connect an",
+  "via la": "via the",
+  "Page des paramètres": "Settings page",
+  "ou activez instantanément le": "or instantly enable the",
+  "portefeuille simulé local": "local paper wallet",
+  "(actions Monde : Europe, UK, Asie, US).": "(Global equities: Europe, UK, Asia, US).",
+  "Trading simulé (Monde & Alpaca)": "Paper trading (Global & Alpaca)",
+  "Mode de portefeuille simulé": "Paper trading engine",
+  "Devise du portefeuille local": "Local wallet currency",
+  "Capital de départ local": "Local starting cash",
+  "Marché scanné": "Discovery market"
 };
 
   function trText(raw) {

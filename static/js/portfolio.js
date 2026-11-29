@@ -7,8 +7,10 @@
 const $ = (id) => document.getElementById(id);
 const esc = window.BTA_UI.escapeHtml;
 const showToast = window.BTA_UI.showToast;
-const fmt = (value) => (value == null ? "n/a" : `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-const fmtUsd0 = (value) => (value == null ? "n/a" : `$${Number(value).toLocaleString(undefined, { maximumFractionDigits: 0 })}`);
+const t = window.BTA_UI.t;
+let accountCurrency = "USD";
+const fmt = (value, ccy = accountCurrency) => window.BTA_UI.fmtMoney(value, ccy, 2);
+const fmtUsd0 = (value, ccy = accountCurrency) => window.BTA_UI.fmtMoney0(value, ccy);
 const fmtSh = (value) => (value == null ? "n/a" : Number(value).toLocaleString(undefined, { maximumFractionDigits: 6 }));
 
 // Filled, canceled, expired, rejected: no longer move, cannot be canceled.
@@ -42,6 +44,12 @@ async function load() {
       fetch("/api/broker/positions").then((r) => (r.ok ? r.json() : [])).catch(() => []),
       fetch("/api/broker/orders").then((r) => (r.ok ? r.json() : [])).catch(() => []),
     ]);
+    accountCurrency = account.currency || status.currency || "USD";
+    const isLocal = status.mode === "local";
+    $("paper-mode-title").textContent = isLocal
+      ? t(`Portefeuille simulé local (${accountCurrency}) · Monde.`, `Local worldwide paper wallet (${accountCurrency}).`)
+      : t("Ce portefeuille est votre compte Alpaca simulé.", "This portfolio is your Alpaca paper account.");
+    $("local-wallet-reset-btn").classList.toggle("hidden", !isLocal);
     $("paper-connect-hint").classList.add("hidden");
     $("paper-takeover").classList.remove("hidden");
     $("paper-summary").classList.remove("hidden");
@@ -58,6 +66,47 @@ async function load() {
     $("download-csv").classList.toggle("hidden", positions.length === 0);
   } catch (error) {
     setUnconfigured(error.message);
+  }
+}
+
+async function activateLocalPaper() {
+  const btn = $("activate-local-paper-btn");
+  if (!btn) return;
+  btn.disabled = true;
+  try {
+    const response = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        values: { paper_broker_mode: "local", alpaca_trading_enabled: true },
+        clear_secrets: [],
+      }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.detail || `HTTP ${response.status}`);
+    showToast(t("Portefeuille simulé local activé", "Local paper wallet enabled"));
+    await load();
+    fetchAutomation().then(pollAutomation);
+  } catch (error) {
+    showToast(`${t("Échec", "Failed")}: ${error.message}`, true);
+    btn.disabled = false;
+  }
+}
+
+async function resetLocalWallet() {
+  if (!window.confirm(t("Réinitialiser le portefeuille local (positions effacées, solde remis à zéro) ?", "Reset the local paper wallet (clear positions and restore starting cash)?"))) return;
+  const btn = $("local-wallet-reset-btn");
+  btn.disabled = true;
+  try {
+    const response = await fetch("/api/broker/local/reset", { method: "POST" });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.detail || `HTTP ${response.status}`);
+    showToast(t("Portefeuille local réinitialisé", "Local paper wallet reset"));
+    await load();
+  } catch (error) {
+    showToast(`${t("Échec", "Failed")}: ${error.message}`, true);
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -86,7 +135,9 @@ async function renderSyncState() {
 }
 
 function renderSummary(account, positions) {
-  const knownValue = positions.reduce((sum, p) => sum + Number(p.market_value || 0), 0);
+  const knownValue = positions.length > 0 && account.equity != null && account.cash != null
+    ? Math.max(0, account.equity - account.cash)
+    : positions.reduce((sum, p) => sum + Number(p.market_value || 0), 0);
   $("pc-cash").textContent = fmt(account.cash);
   $("pc-value").textContent = fmt(knownValue);
   $("pc-equity").textContent = fmt(account.equity);
@@ -146,15 +197,16 @@ function renderPositions(positions) {
   body.innerHTML = "";
   $("paper-empty-note").classList.toggle("hidden", positions.length > 0);
   for (const position of positions) {
+    const posCcy = position.currency || accountCurrency;
     const pnlClass = position.unrealized_pl == null ? "" : position.unrealized_pl >= 0 ? "pnl-green" : "pnl-red";
     const row = document.createElement("tr");
     row.innerHTML = `
       <td data-label="Ticker"><strong>${esc(position.symbol)}</strong></td>
       <td class="num" data-label="Qty">${position.quantity % 1 === 0 ? position.quantity : position.quantity.toFixed(4)}</td>
-      <td class="num" data-label="Avg entry">${fmt(position.avg_entry_price)}</td>
-      <td class="num" data-label="Current">${fmt(position.current_price)}</td>
-      <td class="num" data-label="Value">${fmt(position.market_value)}</td>
-      <td class="num ${pnlClass}" data-label="Unrealized P&amp;L">${fmt(position.unrealized_pl)}</td>
+      <td class="num" data-label="Avg entry">${fmt(position.avg_entry_price, posCcy)}</td>
+      <td class="num" data-label="Current">${fmt(position.current_price, posCcy)}</td>
+      <td class="num" data-label="Value">${fmt(position.market_value, posCcy)}</td>
+      <td class="num ${pnlClass}" data-label="Unrealized P&amp;L">${fmt(position.unrealized_pl, posCcy)}</td>
       <td class="num ${pnlClass}" data-label="P&amp;L %">${position.unrealized_plpc == null ? "n/a" : `${position.unrealized_plpc >= 0 ? "+" : ""}${(Number(position.unrealized_plpc) * 100).toFixed(2)}%`}</td>`;
     body.appendChild(row);
   }
@@ -420,22 +472,24 @@ async function renderPerformance() {
     card.classList.toggle("hidden", rows.length === 0);
     $("perf-empty").classList.toggle("hidden", rows.length > 0);
     for (const row of rows) {
+      const rowCcy = row.currency || accountCurrency;
       const retClass = row.return_pct >= 0 ? "pnl-green" : "pnl-red";
       const alphaText = row.alpha_pct == null
         ? "n/a"
         : `${row.alpha_pct >= 0 ? "+" : ""}${row.alpha_pct}%`;
       const alphaClass = row.alpha_pct == null ? "" : row.alpha_pct >= 0 ? "pnl-green" : "pnl-red";
+      const benchLabel = row.benchmark ? ` (${esc(row.benchmark)})` : "";
       const spyText = row.spy_return_pct == null
         ? "n/a"
-        : `${row.spy_return_pct >= 0 ? "+" : ""}${row.spy_return_pct}%`;
+        : `${row.spy_return_pct >= 0 ? "+" : ""}${row.spy_return_pct}%${benchLabel}`;
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td data-label="Ticker"><strong>${esc(row.ticker)}</strong></td>
         <td data-label="Placed">${esc(row.placed_at || "")}</td>
-        <td class="num" data-label="Fill price">${fmt(row.filled_avg_price)}</td>
-        <td class="num" data-label="Now">${fmt(row.current_price)}</td>
+        <td class="num" data-label="Fill price">${fmt(row.filled_avg_price, rowCcy)}</td>
+        <td class="num" data-label="Now">${fmt(row.current_price, rowCcy)}</td>
         <td class="num ${retClass}" data-label="Return">${row.return_pct >= 0 ? "+" : ""}${row.return_pct}%</td>
-        <td class="num" data-label="SPY">${spyText}</td>
+        <td class="num" data-label="Benchmark">${spyText}</td>
         <td class="num ${alphaClass}" data-label="Alpha">${alphaText}</td>`;
       body.appendChild(tr);
     }
@@ -656,6 +710,8 @@ function pollAutomation() {
 
 document.addEventListener("DOMContentLoaded", () => {
   $("download-csv").addEventListener("click", downloadCsv);
+  $("activate-local-paper-btn")?.addEventListener("click", activateLocalPaper);
+  $("local-wallet-reset-btn")?.addEventListener("click", resetLocalWallet);
   $("automation-toggle").addEventListener("click", toggleAutomation);
   $("automation-run").addEventListener("click", runSessionNow);
   $("notify-enable").addEventListener("click", enableNotifications);

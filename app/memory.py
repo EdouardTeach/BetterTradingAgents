@@ -171,9 +171,11 @@ async def record_decision(
 
 
 async def _fetch_closes_pair(ticker: str, start: str) -> tuple[dict[str, float], dict[str, float]]:
-    """Closes for the ticker and SPY from `start` through today (two downloads)."""
+    """Closes for the ticker and its market benchmark from `start` through today."""
+    from app.markets import benchmark_for_ticker
     from app.tools.market_data import get_closes_between
 
+    benchmark = benchmark_for_ticker(ticker)
     end = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
 
     async def fetch(symbol: str) -> dict[str, float]:
@@ -183,7 +185,7 @@ async def _fetch_closes_pair(ticker: str, start: str) -> tuple[dict[str, float],
             logger.warning("[memory] %s close history failed: %s", symbol, exc)
             return {}
 
-    own, spy = await asyncio.gather(fetch(ticker), fetch("SPY"))
+    own, spy = await asyncio.gather(fetch(ticker), fetch(benchmark))
     return own, spy
 
 

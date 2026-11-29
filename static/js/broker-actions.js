@@ -3,7 +3,7 @@
    check before committing, and the server re-validates everything anyway. */
 
 import { loadPriceChart } from "./price-chart.js";
-import { $, escapeAttr, escapeHtml, fmtUsd, formatDateTime, t } from "./util.js";
+import { $, escapeAttr, escapeHtml, fmtMoney, fmtMoney0, fmtUsd, formatDateTime, t } from "./util.js";
 
 let infoPromise = null;
 let info = { status: null, positions: [], orders: [] };
@@ -168,11 +168,14 @@ export async function attachPaperOrder(actionsEl, analysis, runId) {
 
   const qty = qtyFor(analysis, positions);
   const warnings = orderWarnings(analysis);
+  const stockCcy = analysis.currency || "USD";
+  const acctCcy = status.currency || "USD";
+  const refPriceText = analysis.price != null ? fmtMoney(analysis.price, stockCcy) : t("Indisponible", "Unavailable");
   const sizeHint = isSell
     ? (held && held.available != null && floor6(held.available) !== floor6(held.quantity)
         ? t(`vous détenez ${fmtQty(held.quantity)} act., ${fmtQty(heldQty)} vendables`, `you hold ${fmtQty(held.quantity)} sh, ${fmtQty(heldQty)} sellable now`)
         : t(`vous détenez ${fmtQty(held?.quantity ?? heldQty)} act.`, `you hold ${fmtQty(held?.quantity ?? heldQty)} sh`))
-    : `${t("plafond", "cap")} ${fmtUsd(capUsd)} = ${fmtQty(floorHalf(capUsd / refPrice))} ${t("act.", "sh")}`;
+    : `${t("plafond", "cap")} ${fmtMoney0(capUsd, acctCcy)} = ${fmtQty(floorHalf(capUsd / refPrice))} ${t("act.", "sh")}`;
   const panel = document.createElement("div");
   panel.className = "paper-order";
   panel.innerHTML = `
@@ -186,7 +189,7 @@ export async function attachPaperOrder(actionsEl, analysis, runId) {
         <div><span>${t("Symbole", "Symbol")}</span><strong>${escapeHtml(ticker)}</strong></div>
         <div><span>${t("Sens", "Side")}</span><strong>${escapeHtml(analysis.decision)}</strong></div>
         <div><span>${t("Ordre", "Order")}</span><strong>${t("Au marché · valable le jour", "Market · good for the day")}</strong><small>${t("hors horaires étendus", "extended hours off")}</small></div>
-        <div><span>${t("Prix de référence", "Reference price")}</span><strong>${analysis.price != null ? `$${Number(analysis.price).toFixed(2)}` : t("Indisponible", "Unavailable")}</strong><small>${analysis.as_of ? escapeHtml(formatDateTime(analysis.as_of)) : t("aucun horodatage", "no timestamp")}</small></div>
+        <div><span>${t("Prix de référence", "Reference price")}</span><strong>${escapeHtml(refPriceText)}</strong><small>${analysis.as_of ? escapeHtml(formatDateTime(analysis.as_of)) : t("aucun horodatage", "no timestamp")}</small></div>
         <div><span>${t("Prix en direct", "Live price")}</span><strong id="paper-live-${escapeAttr(ticker)}">${t("chargé avec le graphique", "loads with the chart")}</strong></div>
         <div><span>${t("Pouvoir d'achat", "Buying power")}</span><strong id="paper-bp-${escapeAttr(ticker)}">${t("chargement…", "loading…")}</strong></div>
         <div><span>${t("Exposition après", "Exposure after")}</span><strong id="paper-exp-${escapeAttr(ticker)}">${t("chargement…", "loading…")}</strong></div>
@@ -253,7 +256,7 @@ export async function attachPaperOrder(actionsEl, analysis, runId) {
           const bpEl = panel.querySelector(`[id="paper-bp-${ticker}"]`);
           if (bpEl && account) {
             bpEl.textContent =
-              account.buying_power != null ? fmtUsd(account.buying_power) : t("Indisponible", "Unavailable");
+              account.buying_power != null ? fmtMoney0(account.buying_power, account.currency || acctCcy) : t("Indisponible", "Unavailable");
           }
           updateExposure();
         });
@@ -305,7 +308,7 @@ async function loadMarketContext(ticker, analysis) {
     const closes = (data.closes || []).map(Number);
     if (liveEl && closes.length) {
       liveEl.textContent =
-        `$${closes[closes.length - 1].toFixed(2)}${dates.length ? ` · ${dates[dates.length - 1]}` : ""}`;
+        `${fmtMoney(closes[closes.length - 1], analysis.currency || "USD")}${dates.length ? ` · ${dates[dates.length - 1]}` : ""}`;
     }
     loadPriceChart(`paper-chart-${ticker}`, analysis, data);
   } catch {

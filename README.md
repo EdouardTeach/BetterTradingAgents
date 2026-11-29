@@ -54,6 +54,9 @@ uv run app     # démarre l'application sur http://127.0.0.1:8000
 | Fonctionnalité | Ce qu'elle fait |
 |---|---|
 | Interface bilingue FR / EN | Bascule en un clic (`FR \| EN`) dans l'en-tête pour l'interface, la navigation et la langue de réponse des agents. |
+| Marchés mondiaux (*Worldwide*) | Support natif des tickers Europe (`.PA`, `.DE`, `.AS`, `.SW`…), UK (`.L`), Asie (`.T`, `.HK`, `.AX`…) et US avec indices macro, benchmarks et devises dédiés (`€`, `£`, `¥`, `$`…). |
+| Découverte multi-zones | Filtre les candidats prometteurs sur **US**, **Europe**, **UK**, **Asie** ou **Monde**. |
+| Portefeuille simulé local (Monde) | Simulateur SQLite intégré multi-devises pour tester des ordres sur toutes les places mondiales sans compte Alpaca (ou Alpaca Paper pour les US). |
 | Recherche en parallèle | Analystes, appels de données et tickers sont exécutés simultanément. |
 | Régime de marché | Un analyste évalue S&P 500, Nasdaq, VIX et le rendement obligataire US à 10 ans. |
 | Débat haussier / baissier | Les agents Bull et Bear confrontent leurs thèses ; au niveau *Max*, un juge tranche entre les deux camps. |
@@ -126,6 +129,9 @@ Ordre de priorité par paramètre : `.env` → variables d'environnement → Par
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `APP_LANGUAGE` | `fr` | Langue par défaut (`fr` ou `en`) pour l'interface et les prompts agents |
+| `PAPER_BROKER_MODE` | `alpaca` | Moteur de simulation (`local` pour le portefeuille mondial SQLite, `alpaca` pour Alpaca Paper US) |
+| `LOCAL_PAPER_CURRENCY` | `EUR` | Devise de base du portefeuille simulé local (`EUR`, `USD`, `GBP`, `CHF`, `JPY`, `CAD`) |
+| `LOCAL_PAPER_STARTING_CASH` | `100000` | Capital initial du portefeuille simulé local |
 | `LLM_BASE_URL` | `https://api.openai.com/v1` | Endpoint compatible OpenAI (OpenAI, DeepSeek, OpenRouter, Z.AI, vLLM, Ollama…) |
 | `LLM_API_KEY` | Non défini | Active les agents LLM ; sans clé, bascule en mode simulation |
 | `LLM_MODEL` | `gpt-6-luna` | Modèle utilisé par défaut pour tous les rôles sans surcharge |

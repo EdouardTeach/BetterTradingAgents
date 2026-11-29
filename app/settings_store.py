@@ -160,13 +160,16 @@ FIELD_GROUPS: list[dict[str, Any]] = [
     },
     {
         "key": "alpaca",
-        "tab": "Alpaca",
-        "label": "Trading simulé Alpaca",
+        "tab": "Portefeuille simulé",
+        "label": "Trading simulé (Monde & Alpaca)",
         "fields": [
-            _field("alpaca_api_key_id", "ALPACA_API_KEY_ID", "ID de clé API", secret=True, section="Compte", hint="Clé simulée du tableau de bord Alpaca", example="PK..."),
-            _field("alpaca_api_secret_key", "ALPACA_API_SECRET_KEY", "Clé secrète", secret=True, section="Compte", hint="Stockée dans le trousseau du système, jamais réaffichée"),
-            _field("alpaca_trading_enabled", "ALPACA_TRADING_ENABLED", "Autoriser l'envoi d'ordres", "bool", section="Compte", hint="Interrupteur d'urgence : désactivé = lecture seule"),
-            _field("alpaca_max_order_usd", "ALPACA_MAX_ORDER_USD", "Ordre max ($)", "float", lo=1, hi=100000000, section="Garde-fous", example="10000"),
+            _field("paper_broker_mode", "PAPER_BROKER_MODE", "Mode de portefeuille simulé", choices=("alpaca", "local"), section="Mode", hint="local = portefeuille simulé SQLite sans compte externe (actions Monde : .PA, .DE, .L, .T, US…) ; alpaca = compte Alpaca Paper (US)"),
+            _field("local_paper_currency", "LOCAL_PAPER_CURRENCY", "Devise du portefeuille local", choices=("EUR", "USD", "GBP", "CHF", "JPY", "CAD"), section="Mode", hint="Devise de base utilisée en mode local"),
+            _field("local_paper_starting_cash", "LOCAL_PAPER_STARTING_CASH", "Capital de départ local", "float", lo=100, hi=100000000, section="Mode", hint="Solde initial pour un nouveau compte simulé local", example="100000"),
+            _field("alpaca_api_key_id", "ALPACA_API_KEY_ID", "ID de clé API Alpaca", secret=True, section="Compte Alpaca", hint="Clé simulée du tableau de bord Alpaca", example="PK..."),
+            _field("alpaca_api_secret_key", "ALPACA_API_SECRET_KEY", "Clé secrète Alpaca", secret=True, section="Compte Alpaca", hint="Stockée dans le trousseau du système, jamais réaffichée"),
+            _field("alpaca_trading_enabled", "ALPACA_TRADING_ENABLED", "Autoriser l'envoi d'ordres", "bool", section="Garde-fous", hint="Interrupteur d'urgence (Alpaca et mode local) : désactivé = lecture seule"),
+            _field("alpaca_max_order_usd", "ALPACA_MAX_ORDER_USD", "Ordre max", "float", lo=1, hi=100000000, section="Garde-fous", example="10000"),
             _field("alpaca_max_orders_per_day", "ALPACA_MAX_ORDERS_PER_DAY", "Ordres max par jour", "int", lo=1, hi=1000, section="Garde-fous", hint="Envois non rejetés par jour UTC", example="20"),
             _field("alpaca_max_decision_age_hours", "ALPACA_MAX_DECISION_AGE_HOURS", "Âge max de la décision (heures)", "float", lo=1, hi=720, section="Garde-fous", hint="Une recherche plus ancienne ne peut pas être tradée", example="72"),
         ],
@@ -186,6 +189,7 @@ FIELD_GROUPS: list[dict[str, Any]] = [
             _field("automation_min_confidence", "AUTOMATION_MIN_CONFIDENCE", "Seuil de confiance pour BUY", "float", lo=0, hi=1, section="Règles de trading", hint="Les BUY en dessous sont ignorés ; les SELL s'exécutent toujours", example="0.65 (= 65%)"),
             _field("automation_outlook", "AUTOMATION_OUTLOOK", "Perspective", section="Règles de trading", choices=("day_trade", "short_term", "long_term")),
             _field("automation_depth", "AUTOMATION_DEPTH", "Profondeur", section="Règles de trading", choices=("fast", "pro", "max")),
+            _field("automation_market", "AUTOMATION_MARKET", "Marché scanné", section="Planification", choices=("us", "eu", "uk", "asia", "global"), hint="Zone boursière pour la découverte automatique des candidats"),
             _field("automation_allow_sells", "AUTOMATION_ALLOW_SELLS", "Autoriser les SELL", "bool", section="Règles de trading", hint="Une décision SELL liquide la position détenue"),
             _field("automation_exit_enabled", "AUTOMATION_EXIT_ENABLED", "Règles de sortie automatique", "bool", section="Règles de trading", hint="Sorties basées sur le prix entre les sessions : stop-loss, take-profit, durée max ; sans LLM"),
             _field("automation_exit_stop_loss_pct", "AUTOMATION_EXIT_STOP_LOSS_PCT", "Stop-loss (part du coût)", "float", lo=0, hi=1, section="Règles de trading", hint="Sortie quand une position perd cette part de son coût ; 0 = désactivé", example="0.2 (= -20%)"),
@@ -377,9 +381,13 @@ def _coerce(field: dict[str, Any], value: Any) -> Any:
             raise ValueError(f"{name}: expected a number") from exc
         return _clamp(field, number, name)
     text = str(value).strip()[:STR_LIMIT]
-    if field["choices"] and text and text.lower() not in field["choices"]:
-        raise ValueError(f"{name}: must be one of {', '.join(field['choices'])}")
-    return text.lower() if field["choices"] and text else text
+    if field["choices"] and text:
+        choice_map = {choice.lower(): choice for choice in field["choices"]}
+        key = text.lower()
+        if key not in choice_map:
+            raise ValueError(f"{name}: must be one of {', '.join(field['choices'])}")
+        return choice_map[key]
+    return text
 
 
 def _clamp(field: dict[str, Any], number: float, name: str) -> float:

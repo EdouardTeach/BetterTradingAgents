@@ -31,19 +31,23 @@
     </header>
 
     <main id="main-content" tabindex="-1">
-    <p class="hint hidden" id="paper-connect-hint">
-      Connect a free <strong>Alpaca simulé</strong> account to make this page live: your decisions
-      become tradeable simulated orders, and this portfolio tracks what they actually did.
-      Add your <code>ALPACA_API_KEY_ID</code> et <code>ALPACA_API_SECRET_KEY</code> (and enable
-      <code>ALPACA_TRADING_ENABLED</code>) sur la <a href="/settings">Page des paramètres</a>; they apply
-      immediately, no restart.
-    </p>
+    <div class="hint hidden" id="paper-connect-hint">
+      <p>
+        Choisissez un moteur de simulation pour rendre cette page active (vos décisions deviennent des ordres simulés) :
+        connectez un compte <strong>Alpaca simulé</strong> (actions US) via la <a href="/settings">Page des paramètres</a>,
+        ou activez instantanément le <strong>portefeuille simulé local</strong> (actions Monde : Europe, UK, Asie, US).
+      </p>
+      <p>
+        <button id="activate-local-paper-btn" class="secondary-btn" type="button">Activer le portefeuille simulé local (Monde · 100 000 €)</button>
+      </p>
+    </div>
     <div class="paper-takeover hidden" id="paper-takeover" role="note">
-      <strong>Ce portefeuille est votre compte Alpaca simulé.</strong>
-      <span>The summary, curve, positions, and orders below are paper numbers; paper fills are a
+      <strong id="paper-mode-title">Ce portefeuille est votre compte Alpaca simulé.</strong>
+      <span>Le résumé, la courbe, les positions et les ordres ci-dessous sont une
         <a href="https://docs.alpaca.markets/us/docs/paper-trading" target="_blank" rel="noopener noreferrer">simulation, pas une preuve de performance en conditions réelles<span aria-hidden="true"> ↗</span><span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a>.</span>
+      <button id="local-wallet-reset-btn" class="secondary-btn hidden" type="button">Réinitialiser le portefeuille local</button>
       <span id="paper-killswitch" class="killswitch-note hidden" role="status">
-        Submissions are disabled (ALPACA_TRADING_ENABLED); account reads still work.
+        Les ordres sont désactivés (ALPACA_TRADING_ENABLED) ; la consultation du compte reste active.
       </span>
       <span id="paper-out-of-sync" class="killswitch-note hidden" role="alert"></span>
     </div>
@@ -163,7 +167,7 @@
               <th class="num">Prix d'exécution</th>
               <th class="num">Maintenant</th>
               <th class="num">Rendement</th>
-              <th class="num">SPY</th>
+              <th class="num">Indice réf.</th>
               <th class="num">Alpha</th>
             </tr>
           </thead>

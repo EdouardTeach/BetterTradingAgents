@@ -14,6 +14,7 @@ always testable.
 
 import asyncio
 import hashlib
+import inspect
 import json
 import logging
 import re
@@ -487,11 +488,21 @@ def _regime_cache_key(indices: dict) -> str:
     identity = (
         llm_key, settings.llm_for(llm_key), settings.llm_temperature,
         settings.llm_max_tokens, settings.llm_reasoning_effort,
-        settings.stream_reasoning,
+        settings.stream_reasoning, settings.app_language,
     )
     return hashlib.sha256(
         json.dumps([indices, identity], sort_keys=True, default=str).encode()
     ).hexdigest()
+
+
+async def _fetch_market_context(ticker: str) -> dict:
+    """Call `get_market_context(ticker)`, staying compatible with 0-arg test stubs."""
+    fn = get_market_context
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        params = {}
+    return await fn(ticker) if params else await fn()  # type: ignore[misc]
 
 
 def _agent_completed_payload(
@@ -964,7 +975,7 @@ async def analyze_ticker(
     # Market-regime context for the Market Analyst: fetched once, only when
     # the profile asks for the agent, overlapping the forecast fetch below.
     indices_task = (
-        asyncio.create_task(get_market_context())
+        asyncio.create_task(_fetch_market_context(ticker))
         if "market" in research
         else None
     )
@@ -997,6 +1008,7 @@ async def analyze_ticker(
         {
             "ticker": ticker,
             "price": market.price,
+            "currency": market.currency,
             "company_name": market.company_name,
             "sources": market.sources,
         },
@@ -1206,6 +1218,7 @@ async def analyze_ticker(
     context = {
         "ticker": ticker,
         "price": market.price,
+        "currency": market.currency,
         "user_context": user_ctx,
         "market": slot("market", market_r),
         "technical": slot("technical", tech),
@@ -1454,6 +1467,7 @@ async def analyze_ticker(
     analysis = StockAnalysis(
         ticker=ticker,
         company_name=market.company_name,
+        currency=market.currency,
         price=market.price,
         forecast_price_5d=indicators.get("forecast_price_5d"),
         forecast_change_5d_pct=indicators.get("forecast_change_5d_pct"),

@@ -102,6 +102,36 @@
     wireLanguageSwitch();
   }
 
+  const CURRENCY_SYMBOLS = {
+    USD: "$", EUR: "€", GBP: "£", GBp: "p", GBX: "p",
+    CHF: "CHF ", JPY: "¥", CNY: "¥", HKD: "HK$", CAD: "CA$",
+    AUD: "A$", SEK: "kr ", NOK: "kr ", DKK: "kr ", KRW: "₩",
+    INR: "₹", BRL: "R$",
+  };
+
+  function currencySymbol(currency) {
+    const code = String(currency || "USD").trim();
+    return CURRENCY_SYMBOLS[code] || CURRENCY_SYMBOLS[code.toUpperCase()] || `${code.toUpperCase()} `;
+  }
+
+  function fmtMoney(value, currency = "USD", digits = 2) {
+    if (value == null || !Number.isFinite(Number(value))) return t("n/d", "n/a");
+    const n = Number(value);
+    const code = String(currency || "USD").trim();
+    const sym = currencySymbol(code);
+    const num = n.toLocaleString(undefined, {
+      minimumFractionDigits: code === "JPY" || code === "KRW" ? 0 : digits,
+      maximumFractionDigits: code === "JPY" || code === "KRW" ? 0 : digits,
+    });
+    if (code === "EUR") return `${num} €`;
+    if (code === "GBp" || code === "GBX") return `${num} p`;
+    return `${sym}${num}`;
+  }
+
+  function fmtMoney0(value, currency = "USD") {
+    return fmtMoney(value, currency, 0);
+  }
+
   // Estimated model cost: single run totals are cents, so keep more decimals
   // until whole dollars make them noise.
   function fmtCostUsd(value) {
@@ -118,11 +148,14 @@
     LANG,
     OUTLOOK_LABELS,
     TICKER_PATTERN,
+    currencySymbol,
     decisionBadge,
     escapeAttr,
     escapeHtml,
     evidenceLabel,
     fmtCostUsd,
+    fmtMoney,
+    fmtMoney0,
     getClientId,
     showToast,
     t,

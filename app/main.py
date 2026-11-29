@@ -535,9 +535,12 @@ async def calibration_lookup(
 
 
 @app.get("/api/discover")
-async def discover(outlook: Outlook = Query(default=DEFAULT_OUTLOOK)):
+async def discover(
+    outlook: Outlook = Query(default=DEFAULT_OUTLOOK),
+    market: str = Query(default="us", pattern="^(us|eu|uk|asia|global)$"),
+):
     try:
-        return await discover_stocks(outlook, min(5, settings.max_tickers))
+        return await discover_stocks(outlook, min(5, settings.max_tickers), market=market)
     except ValueError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -925,6 +928,15 @@ async def broker_performance(limit: int = Query(default=50, ge=1, le=100)):
 async def cancel_broker_order(client_order_id: str):
     try:
         return await broker.cancel_order(client_order_id)
+    except (broker.BrokerNotConfigured, broker.BrokerRuleError) as exc:
+        raise _broker_http_error(exc) from exc
+
+
+@app.post("/api/broker/local/reset", response_model=BrokerAccount)
+async def broker_local_reset():
+    """Reset the simulated local paper wallet back to starting cash."""
+    try:
+        return await broker.reset_local_account()
     except (broker.BrokerNotConfigured, broker.BrokerRuleError) as exc:
         raise _broker_http_error(exc) from exc
 

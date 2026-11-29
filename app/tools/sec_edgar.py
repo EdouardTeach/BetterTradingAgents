@@ -269,6 +269,10 @@ async def fetch_fundamentals(ticker: str, as_of: str) -> dict:
     Mirrors app.backtest.data.fetch_fundamentals so the snapshot builder can
     swap vendors: {"company_name", "fundamentals", "source"}.
     """
+    from app.markets import is_us_ticker
+
+    if not is_us_ticker(ticker):
+        return {"company_name": ticker, "fundamentals": {}, "source": "none"}
     facts = await fetch_companyfacts(ticker)
     if not facts:
         return {"company_name": ticker, "fundamentals": {}, "source": "none"}

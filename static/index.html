@@ -40,6 +40,13 @@
                  spellcheck="false" aria-describedby="ticker-hint">
           <button id="add-ticker-btn" class="tag-add-btn" type="button">Ajouter</button>
         </div>
+        <select id="market-select" class="market-select" aria-label="Zone de marché pour la découverte">
+          <option value="us">US</option>
+          <option value="eu">Europe</option>
+          <option value="uk">UK</option>
+          <option value="asia">Asie</option>
+          <option value="global">Monde</option>
+        </select>
         <button id="feeling-lucky-btn" class="lucky-btn" type="button" aria-describedby="ticker-hint">J'ai de la chance</button>
         <button id="analyze-btn" type="button">Analyser des actions</button>
       </div>
@@ -49,6 +56,8 @@
         <button class="chip-btn" type="button" data-tickers="MSFT, AAPL">MSFT, AAPL</button>
         <button class="chip-btn" type="button" data-tickers="NVDA, AMD, META">NVDA, AMD, META</button>
         <button class="chip-btn" type="button" data-tickers="TSLA">TSLA</button>
+        <button class="chip-btn" type="button" data-tickers="MC.PA, SAP.DE">MC.PA, SAP.DE</button>
+        <button class="chip-btn" type="button" data-tickers="ASML.AS, 7203.T">ASML.AS, 7203.T</button>
       </div>
       <div class="incognito-row">
         <label class="incognito-toggle">

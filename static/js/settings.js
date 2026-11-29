@@ -78,7 +78,7 @@ const NAV = [
   {
     caption: t("Trading simulé", "Paper trading"),
     items: [
-      { key: "alpaca", label: "Alpaca" },
+      { key: "alpaca", label: t("Portefeuille", "Paper wallet") },
       { key: "autopilot", label: t("Pilote automatique", "Autopilot") },
     ],
   },
@@ -103,7 +103,7 @@ const BLURBS = {
   analysis: t("Quantité de recherche effectuée par une analyse.", "How much research an analysis runs, and active language."),
   risk: t("Garde-fous appliqués à chaque ACHAT, en part du capital.", "Guardrails applied to every BUY, as fractions of equity."),
   memory: t("Comment les décisions passées sont évaluées et réutilisées.", "How past calls are graded and reused."),
-  alpaca: t("Votre compte Alpaca simulé ; simulation uniquement, pas de trading réel.", "Your Alpaca paper account; simulation only, no live trading."),
+  alpaca: t("Portefeuille simulé local (actions Monde) ou compte Alpaca Paper (US) ; simulation uniquement.", "Local worldwide paper wallet or Alpaca US paper account; simulation only."),
   autopilot: t("Sessions programmées de recherche et de trading sur votre compte simulé.", "Scheduled research and paper-trading sessions."),
   ops: t("Sauvegardes programmées de la base du portefeuille ; un instantané est aussi pris au démarrage.", "Scheduled backups of the portfolio DB; a snapshot is also taken on startup."),
   experimental: t("Anciennes interfaces derrière une option ; désactivé par défaut.", "Retired UIs behind an opt-in; off by default."),
@@ -329,8 +329,13 @@ function updateNavDots() {
     setDot("providers", "warn", `${t("Non défini", "Not set")}: ${missing.join(", ")}`);
   }
 
+  const isLocal = fields.paper_broker_mode && fields.paper_broker_mode.value === "local";
   const alpacaOn = fields.alpaca_api_key_id.configured && fields.alpaca_api_secret_key.configured;
-  if (!alpacaOn) setDot("alpaca", "bad", t("Non connecté : le trading simulé reste inactif", "Not connected: paper trading is dormant"));
+  if (isLocal) {
+    const ccy = fields.local_paper_currency ? fields.local_paper_currency.value : "EUR";
+    if (!fields.alpaca_trading_enabled.value) setDot("alpaca", "warn", t(`Mode local (${ccy}), lecture seule (interrupteur coupé)`, `Local mode (${ccy}), read-only (kill switch off)`));
+    else setDot("alpaca", "ok", t(`Portefeuille local Monde actif (${ccy})`, `Local worldwide wallet active (${ccy})`));
+  } else if (!alpacaOn) setDot("alpaca", "bad", t("Non connecté : le trading simulé reste inactif", "Not connected: paper trading is dormant"));
   else if (!fields.alpaca_trading_enabled.value) setDot("alpaca", "warn", t("Connecté, mais en lecture seule (interrupteur coupé)", "Connected, read-only (kill switch off)"));
   else setDot("alpaca", "ok", t("Compte simulé connecté, ordres autorisés", "Paper account connected, orders enabled"));
 

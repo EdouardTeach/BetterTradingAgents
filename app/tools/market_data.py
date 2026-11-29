@@ -24,6 +24,7 @@ from urllib.parse import urlparse
 import httpx
 
 from app.config import settings
+from app.markets import default_currency_for_ticker, market_for_ticker, US_INDEXES
 from app.tools.http_client import get_client
 
 
@@ -95,6 +96,7 @@ class MarketData:
     ticker: str
     price: float | None = None
     company_name: str = ""
+    currency: str = "USD"
     closes: list[float] = field(default_factory=list)
     highs: list[float] = field(default_factory=list)
     lows: list[float] = field(default_factory=list)
@@ -204,6 +206,7 @@ async def get_stock_data(
     data.price = yf_data["price"]
 
     data.company_name = company_name
+    data.currency = yf_data.get("currency") or default_currency_for_ticker(ticker)
 
     # Fundamentals: Finnhub wins on conflicts, yfinance fills the gaps.
     merged = {**yf_data["fundamentals"], **finnhub_fund}
@@ -466,13 +469,19 @@ def _yf_history(ticker: str) -> dict:
 def _yf_profile(ticker: str) -> dict:
     try:
         info = _yf().Ticker(ticker).info or {}
+        currency = str(info.get("currency") or "").strip() or default_currency_for_ticker(ticker)
         return {
             "name": info.get("shortName") or info.get("longName") or ticker,
+            "currency": currency,
             "fundamentals": _map_yf_fundamentals(info),
         }
     except Exception as exc:  # noqa: BLE001 - yfinance raises many shapes
         logger.warning("[%s] yfinance info failed: %s", ticker, _exc_text(exc))
-        return {"name": ticker, "fundamentals": {}}
+        return {
+            "name": ticker,
+            "currency": default_currency_for_ticker(ticker),
+            "fundamentals": {},
+        }
 
 
 def _yf_price(ticker: str) -> float | None:
@@ -861,12 +870,7 @@ async def _olostep_scrape(
 
 # Market-regime snapshot for the Market Analyst: broad indices, volatility,
 # and the 10-year yield. Kept yfinance-only (no fundamentals/news fan-out).
-_MARKET_INDEXES = {
-    "spx": "^GSPC",
-    "nasdaq": "^IXIC",
-    "vix": "^VIX",
-    "rates_10y": "^TNX",
-}
+_MARKET_INDEXES = dict(US_INDEXES)
 
 
 def _index_stats(symbol: str) -> dict:
@@ -893,21 +897,30 @@ def _index_stats(symbol: str) -> dict:
 
 
 _MARKET_CONTEXT_TTL = 300.0  # daily bars: a 5-minute-old regime read is fresh
-_market_context_cache: tuple[float, dict] | None = None  # (fetched_at, context)
+_market_context_cache: tuple[float, dict] | None = None  # US cache (tested directly)
+_regional_market_caches: dict[str, tuple[float, dict]] = {}
 
 
-async def get_market_context() -> dict:
-    """Compact regime snapshot: S&P 500, Nasdaq, VIX, 10-year yield.
+async def get_market_context(ticker: str = "") -> dict:
+    """Compact regime snapshot adapted to `ticker`'s region (US or international).
 
-    Cached per module with a short TTL so a multi-ticker run downloads the
-    indices once instead of once per ticker (ROADMAP P2.14). Best-effort per
-    index: one failing must not sink the rest. ^TNX quotes the 10-year yield
-    times ten, so it is scaled back to a percent (its percentage changes are
-    scale-invariant).
+    For US tickers (or empty ticker), returns the US S&P 500, Nasdaq, VIX,
+    and 10-year yield snapshot cached in `_market_context_cache`.
+    For international tickers (.PA, .DE, .L, .T, ...), swaps in the local
+    headline index and broad regional index while keeping VIX and US 10y rates.
     """
     global _market_context_cache
-    if _market_context_cache and monotonic() - _market_context_cache[0] < _MARKET_CONTEXT_TTL:
-        return _market_context_cache[1]
+    spec = market_for_ticker(ticker)
+    region_key = spec.get("suffix") or "us"
+    if region_key == "us":
+        if _market_context_cache and monotonic() - _market_context_cache[0] < _MARKET_CONTEXT_TTL:
+            return _market_context_cache[1]
+    else:
+        hit = _regional_market_caches.get(region_key)
+        if hit and monotonic() - hit[0] < _MARKET_CONTEXT_TTL:
+            return hit[1]
+
+    indexes = spec.get("indexes") or _MARKET_INDEXES
 
     async def one(key: str, symbol: str) -> tuple[str, dict]:
         try:
@@ -916,12 +929,68 @@ async def get_market_context() -> dict:
             logger.warning("market context: %s (%s) failed: %s", key, symbol, exc)
             return key, {}
 
-    pairs = dict(await asyncio.gather(*(one(k, s) for k, s in _MARKET_INDEXES.items())))
+    pairs = dict(await asyncio.gather(*(one(k, s) for k, s in indexes.items())))
     if pairs.get("rates_10y"):
         pairs["rates_10y"] = {
             key: (round(value / 10, 3) if isinstance(value, float) else value)
             for key, value in pairs["rates_10y"].items()
         }
-    context = {key: stats for key, stats in pairs.items() if stats}
-    _market_context_cache = (monotonic(), context)
+    context: dict = {key: stats for key, stats in pairs.items() if stats}
+    if context and region_key != "us":
+        context["market_region"] = spec["label"]
+        context["index_labels"] = spec.get("index_labels") or {}
+    if region_key == "us":
+        _market_context_cache = (monotonic(), context)
+    else:
+        _regional_market_caches[region_key] = (monotonic(), context)
     return context
+
+
+_FX_CACHE_TTL = 3600.0
+
+
+async def get_fx_rate(from_currency: str, to_currency: str) -> float:
+    """Best-effort spot FX multiplier converting `from_currency` -> `to_currency`.
+
+    Handles Yahoo's London pence convention ('GBp' / 'GBX' = 0.01 GBP).
+    Falls back to 1.0 when offline or when Yahoo has no pair quote so a
+    transient FX lookup failure never blocks portfolio reads.
+    """
+    src = (from_currency or "USD").strip()
+    dst = (to_currency or "USD").strip()
+    scale = 1.0
+    if src in ("GBp", "GBX"):
+        src = "GBP"
+        scale *= 0.01
+    if dst in ("GBp", "GBX"):
+        dst = "GBP"
+        scale *= 100.0
+    src_u, dst_u = src.upper(), dst.upper()
+    if src_u == dst_u:
+        return scale
+
+    def _fetch_fx() -> float:
+        for pair, invert in ((f"{src_u}{dst_u}=X", False), (f"{dst_u}{src_u}=X", True)):
+            try:
+                price = _yf().Ticker(pair).fast_info.get("lastPrice")
+                if not price:
+                    hist = _yf().Ticker(pair).history(period="5d", interval="1d")
+                    if not hist.empty:
+                        price = float(hist["Close"].dropna().iloc[-1])
+                if price and isfinite(float(price)) and float(price) > 0:
+                    val = float(price)
+                    return (1.0 / val) if invert else val
+            except Exception as exc:  # noqa: BLE001
+                logger.debug("fx lookup %s failed: %s", pair, _exc_text(exc))
+        return 1.0
+
+    rate = await _ttl_cached(
+        f"fx:{src_u}:{dst_u}",
+        lambda: asyncio.to_thread(_fetch_fx),
+        _FX_CACHE_TTL,
+    )
+    try:
+        num = float(rate)  # type: ignore[arg-type]
+        return num * scale if isfinite(num) and num > 0 else scale
+    except (TypeError, ValueError):
+        return scale

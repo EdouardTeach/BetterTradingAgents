@@ -2,7 +2,7 @@
    Selection state lives in the URL so the view refreshes and shares. */
 
 import {
-  $, decisionBadge, escapeHtml, escapeAttr, evidenceLabel, fmtUsd,
+  $, decisionBadge, escapeHtml, escapeAttr, evidenceLabel, fmtMoney, fmtUsd,
   formatDateTime, getClientId, showToast,
 } from "./util.js";
 import { CLIENT_ID_KEY, DEPTH_LABELS, OUTLOOK_LABELS, TICKER_PATTERN } from "./constants.js";
@@ -173,10 +173,10 @@ function column(item, index) {
     ["Evidence strength", `<strong>${escapeHtml(evidenceLabel(a.confidence))} · ${Math.round((a.confidence || 0) * 100)}%</strong><small>confidence = evidence strength, not profit odds</small>`],
     ["Analyst split", analystSplit(a)],
     ["Price", a.price != null
-      ? `<strong>$${Number(a.price).toFixed(2)}</strong><small>as of ${escapeHtml(formatDateTime(a.as_of))}</small>`
+      ? `<strong>${escapeHtml(fmtMoney(a.price, a.currency || "USD"))}</strong><small>as of ${escapeHtml(formatDateTime(a.as_of))}</small>`
       : '<span class="muted">Unavailable</span>'],
     ["5-day forecast", a.forecast_price_5d != null
-      ? `<strong>$${Number(a.forecast_price_5d).toFixed(2)} (${Number(a.forecast_change_5d_pct) >= 0 ? "+" : ""}${Number(a.forecast_change_5d_pct || 0).toFixed(2)}%)</strong><small>estimate, not a price target</small>`
+      ? `<strong>${escapeHtml(fmtMoney(a.forecast_price_5d, a.currency || "USD"))} (${Number(a.forecast_change_5d_pct) >= 0 ? "+" : ""}${Number(a.forecast_change_5d_pct || 0).toFixed(2)}%)</strong><small>estimate, not a price target</small>`
       : '<span class="muted">Unavailable</span>'],
     ["Data age", dataAge(a)],
     ["Risk flags", (a.risk_flags || []).length
