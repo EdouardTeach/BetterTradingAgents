@@ -386,7 +386,15 @@ async def health():
         "providers": {
             "prices": "yfinance",
             "fundamentals": "finnhub" if settings.finnhub_api_key else "yfinance",
-            "news_search": "olostep" if settings.olostep_api_key else "disabled",
+            "news_search": (
+                "olostep"
+                if settings.olostep_api_key
+                else (
+                    "tavily"
+                    if settings.tavily_api_key
+                    else ("firecrawl" if settings.firecrawl_api_key else "disabled")
+                )
+            ),
             "social": "olostep" if settings.olostep_api_key else "disabled",
             "forecast": ("bako" if settings.bako_api_key else "local"),
         },

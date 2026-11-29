@@ -49,29 +49,15 @@ export function handleEvent(event) {
       entry.runningAgents?.delete(event.agent);
       // No live token stream for this agent? Its row can still peek at the
       // finished one-line summary while the rest of the run continues.
-      const cell = $(`cell-${ticker}-${event.agent}`);
-      if (cell && event.summary && !cell.classList.contains("has-stream") && !cell.classList.contains("has-peek")) {
-        const row = cell.querySelector(".agent-row");
-        const pane = $(`stream-${ticker}-${event.agent}`);
-        const pre = $(`stream-pre-${ticker}-${event.agent}`);
-        const label = AGENTS.find((agent) => agent.key === event.agent)?.label || event.agent;
-        pre.textContent = event.summary;
-        cell.classList.add("has-peek");
-        pane.classList.add("peek");
-        row.tabIndex = 0;
-        row.setAttribute("role", "button");
-        row.setAttribute("aria-expanded", "false");
-        row.setAttribute("aria-label", `${label} summary, press Enter to toggle`);
-        const hint = row.querySelector(".stream-hint");
-        if (hint) hint.hidden = false;
-      }
+      attachPeek(ticker, event.agent, event.summary, "summary");
       markAgentDone(entry, event.agent);
       updateProgress(ticker, entry);
       break;
     }
     case "agent_failed":
       entry.runningAgents?.delete(event.agent);
-      setAgentStatus(ticker, event.agent, "failed", "⚠ Unavailable");
+      setAgentStatus(ticker, event.agent, "failed", "⚠ Unavailable", null, null, event.error || "");
+      attachPeek(ticker, event.agent, event.error, "error details");
       markAgentDone(entry, event.agent);
       updateProgress(ticker, entry);
       break;
@@ -102,6 +88,24 @@ export function handleEvent(event) {
       renderSummaryTable();
       break;
   }
+}
+
+function attachPeek(ticker, agentKey, text, ariaKind) {
+  const cell = $(`cell-${ticker}-${agentKey}`);
+  if (!cell || !text || cell.classList.contains("has-stream") || cell.classList.contains("has-peek")) return;
+  const row = cell.querySelector(".agent-row");
+  const pane = $(`stream-${ticker}-${agentKey}`);
+  const pre = $(`stream-pre-${ticker}-${agentKey}`);
+  const label = AGENTS.find((agent) => agent.key === agentKey)?.label || agentKey;
+  pre.textContent = text;
+  cell.classList.add("has-peek");
+  pane.classList.add("peek");
+  row.tabIndex = 0;
+  row.setAttribute("role", "button");
+  row.setAttribute("aria-expanded", "false");
+  row.setAttribute("aria-label", `${label} ${ariaKind}, press Enter to toggle`);
+  const hint = row.querySelector(".stream-hint");
+  if (hint) hint.hidden = false;
 }
 
 function markAgentDone(entry, agent) {

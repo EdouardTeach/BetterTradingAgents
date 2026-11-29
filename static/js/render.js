@@ -299,10 +299,11 @@ export function setHeader(ticker, price, name, sources) {
   }
 }
 
-export function setAgentStatus(ticker, agent, statusClass, text, duration, signal) {
+export function setAgentStatus(ticker, agent, statusClass, text, duration, signal, title = "") {
   const element = $(`status-${ticker}-${agent}`);
   if (!element) return;
   element.className = `status ${statusClass}`;
+  element.title = title || "";
   const durationText = duration ? `${Number(duration).toFixed(1)}s` : "";
   const tone = statusClass === "done" && signal ? verdictTone(signal) : "";
   const cell = $(`cell-${ticker}-${agent}`);
