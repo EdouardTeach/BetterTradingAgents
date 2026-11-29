@@ -1,9 +1,10 @@
 """Run the local server inside a desktop window."""
 
+import os
+import sys
 import threading
 import time
 import urllib.request
-import os
 
 import uvicorn
 import webview
@@ -31,9 +32,12 @@ def main() -> None:
             if response.status != 200:
                 raise RuntimeError("Local server health check failed")
         webview.create_window("BetterTradingAgents", app_url(port), width=1280, height=850)
-        icon = "favicon.ico" if os.name == "nt" else "favicon.png"
-        webview.start(icon=str(STATIC_DIR / icon), private_mode=False,
-                      storage_path=str(BASE_DIR / "webview_data"))
+        storage = str(BASE_DIR / "webview_data")
+        if sys.platform == "darwin":
+            webview.start(private_mode=False, storage_path=storage)
+        else:
+            icon = "favicon.ico" if os.name == "nt" else "favicon.png"
+            webview.start(icon=str(STATIC_DIR / icon), private_mode=False, storage_path=storage)
     finally:
         server.should_exit = True
         worker.join(timeout=10)

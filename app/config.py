@@ -11,12 +11,23 @@ from dotenv import load_dotenv
 # from ever warning about or exporting to an absent OPENAI_API_KEY.
 os.environ.setdefault("OPENAI_AGENTS_DISABLE_TRACING", "1")
 
+def _base_dir() -> Path:
+    if not getattr(sys, "frozen", False):
+        return Path(__file__).resolve().parent.parent
+    exe_dir = Path(sys.executable).resolve().parent
+    # A macOS .app bundle must keep user data outside the read-only bundle.
+    if sys.platform == "darwin" and ".app/Contents/MacOS" in str(exe_dir):
+        data_dir = Path(
+            os.environ.get("BTA_DATA_DIR")
+            or Path.home() / "Library" / "Application Support" / "BetterTradingAgents"
+        ).expanduser()
+        data_dir.mkdir(parents=True, exist_ok=True)
+        return data_dir
+    return exe_dir
+
+
 # The portable executable keeps user files beside the launcher, outside its runtime files.
-BASE_DIR = (
-    Path(sys.executable).resolve().parent
-    if getattr(sys, "frozen", False)
-    else Path(__file__).resolve().parent.parent
-)
+BASE_DIR = _base_dir()
 load_dotenv(BASE_DIR / ".env", override=True)
 
 # P2.11: the LLM API key follows base_url to whatever host it names, so a

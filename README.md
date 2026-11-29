@@ -33,12 +33,13 @@ research and paper trading, and does not place live trades. It is inspired by th
 
 ### Portable binaries (Python included)
 
-Download and extract a desktop app from [Releases](https://github.com/kingabzpro/BetterTradingAgents/releases/latest):
+Download and extract a desktop app from [Releases](https://github.com/EdouardTeach/BetterTradingAgents/releases/latest):
 
-- **Windows x64:** `bettertradingagents-desktop-windows-x64.zip` — double-click `bettertradingagents.exe`.
-- **Linux x64:** `bettertradingagents-desktop-linux-x64.tar.gz` — run `./bettertradingagents`.
+- **Windows x64:** `bettertradingagents-desktop-windows-x64.zip` — extract and double-click `bettertradingagents.exe` (keep `_internal` next to it).
+- **macOS (Apple Silicon):** `BetterTradingAgents-macos-arm64.dmg` — drag `BetterTradingAgents.app` to Applications.
+- **Linux x64:** `BetterTradingAgents-x86_64.AppImage` (chmod `+x`, run directly) or `bettertradingagents-desktop-linux-x64.tar.gz` — run `./bettertradingagents`.
 
-Python is included. Keep the `_internal` folder next to the app. Add your provider URL, model, and API key in **Settings**; without a key, the app runs in mock mode.
+Python is included. Add your provider URL, model, and API key in **Settings**; without a key, the app runs in mock mode.
 
 For terminal downloads and system requirements, see the [installation guide](https://github.com/kingabzpro/BetterTradingAgents/wiki#portable-binaries-python-included).
 

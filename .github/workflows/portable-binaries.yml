@@ -40,10 +40,15 @@ jobs:
             desktop: bettertradingagents-desktop-windows-x64.zip
             desktop-deps: pywebview==6.1
           - runner: ubuntu-22.04
-            platform: Linux
+            platform: Linux x64
             archive: bettertradingagents-linux-x64.tar.gz
             desktop: bettertradingagents-desktop-linux-x64.tar.gz
             desktop-deps: pywebview[qt]==6.1
+          - runner: macos-latest
+            platform: macOS arm64
+            archive: bettertradingagents-macos-arm64.tar.gz
+            desktop: BetterTradingAgents-macos-arm64.dmg
+            desktop-deps: pywebview==6.1
     steps:
       - uses: actions/checkout@v7
         with:
@@ -60,8 +65,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 libxcb-icccm4 libxcb-keysyms1 libxcb-render-util0 libxcb-xkb1 libxcb-shape0 libegl1
       - name: Build desktop archive
         run: uv run --frozen --no-dev --with pyinstaller==6.22.3 --with '${{ matrix.desktop-deps }}' python scripts/build_bundle.py packages --desktop
-      - name: Test Windows desktop archive
-        if: runner.os == 'Windows'
+      - name: Test Windows or macOS desktop archive
+        if: runner.os == 'Windows' || runner.os == 'macOS'
         run: uv run --no-sync python scripts/smoke_bundle.py packages/${{ matrix.desktop }}
       - name: Test Linux desktop archive
         if: runner.os == 'Linux'
@@ -124,4 +129,6 @@ jobs:
             packages/bettertradingagents-linux-x64.tar.gz \
             packages/bettertradingagents-desktop-windows-x64.zip \
             packages/bettertradingagents-desktop-linux-x64.tar.gz \
+            packages/bettertradingagents-macos-arm64.tar.gz \
+            packages/BetterTradingAgents-macos-arm64.dmg \
             packages/BetterTradingAgents-x86_64.AppImage

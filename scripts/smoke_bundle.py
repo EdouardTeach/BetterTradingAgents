@@ -14,7 +14,31 @@ from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
 
+def _smoke_macos_dmg(archive: Path) -> None:
+    with tempfile.TemporaryDirectory(prefix="bta dmg ") as temp:
+        mount = Path(temp) / "mnt"
+        mount.mkdir(parents=True, exist_ok=True)
+        subprocess.run(
+            ["hdiutil", "attach", str(archive), "-nobrowse", "-readonly", "-mountpoint", str(mount)],
+            check=True,
+        )
+        try:
+            app_bundle = mount / "BetterTradingAgents.app"
+            exe = app_bundle / "Contents" / "MacOS" / "BetterTradingAgents"
+            assert exe.is_file(), f"Missing macOS executable in {archive.name}"
+            assert any(app_bundle.rglob("memory_consolidation_prompt.md")), "OpenAI Agents prompt is missing"
+            assert any(app_bundle.rglob("index.html")), "Static web assets are missing"
+            assert not any(app_bundle.rglob("portfolio.db")), "DMG contains a portfolio database"
+            assert not any(app_bundle.rglob(".env")), "DMG contains a .env file"
+        finally:
+            subprocess.run(["hdiutil", "detach", str(mount), "-force"], check=False)
+    print(f"macOS DMG smoke passed: {archive.name}")
+
+
 def smoke(archive: Path) -> None:
+    if archive.suffix == ".dmg":
+        _smoke_macos_dmg(archive)
+        return
     with tempfile.TemporaryDirectory(prefix="bta bundle ") as temp:
         root = Path(temp)
         shutil.unpack_archive(archive, root)
