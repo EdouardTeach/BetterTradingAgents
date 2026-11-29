@@ -7,6 +7,8 @@ on:
       - 'app/**'
       - 'scripts/*bundle*.py'
       - 'scripts/desktop.py'
+      - 'build_appimage.sh'
+      - 'desktop_launcher.py'
       - 'static/**'
       - '.env.example'
       - 'LICENSE'
@@ -75,9 +77,34 @@ jobs:
           archive: false
           if-no-files-found: error
 
+  build-appimage:
+    name: Build Linux x86_64 AppImage
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+      - name: Build AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: ./build_appimage.sh
+      - name: Smoke-check AppImage contents
+        run: |
+          test -x BetterTradingAgents-x86_64.AppImage
+          ./BetterTradingAgents-x86_64.AppImage --appimage-extract AppRun >/dev/null 2>&1 || true
+      - uses: actions/upload-artifact@v7
+        with:
+          path: BetterTradingAgents-x86_64.AppImage
+          archive: false
+          if-no-files-found: error
+
   publish:
     if: github.event_name == 'release'
-    needs: build
+    needs: [build, build-appimage]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -96,4 +123,5 @@ jobs:
             packages/bettertradingagents-windows-x64.zip \
             packages/bettertradingagents-linux-x64.tar.gz \
             packages/bettertradingagents-desktop-windows-x64.zip \
-            packages/bettertradingagents-desktop-linux-x64.tar.gz
+            packages/bettertradingagents-desktop-linux-x64.tar.gz \
+            packages/BetterTradingAgents-x86_64.AppImage
