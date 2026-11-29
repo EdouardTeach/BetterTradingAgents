@@ -146,7 +146,12 @@ class Settings:
     # themselves. Set your own contact so SEC can reach you, not the project.
     sec_edgar_user_agent: str = _env("SEC_EDGAR_USER_AGENT")
 
-    # Analysis limits
+    # Analysis limits & language
+    app_language: str = (
+        _env("APP_LANGUAGE", "fr").strip().lower()
+        if _env("APP_LANGUAGE", "fr").strip().lower() in ("fr", "en")
+        else "fr"
+    )
     max_tickers: int = int(_env("MAX_TICKERS", "5"))
     # 1 = bull/bear only; >= 2 adds the debate judge cross-examination (capped at 3).
     debate_rounds: int = min(3, max(1, int(_env("DEBATE_ROUNDS", "2"))))

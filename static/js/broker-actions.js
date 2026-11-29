@@ -3,7 +3,7 @@
    check before committing, and the server re-validates everything anyway. */
 
 import { loadPriceChart } from "./price-chart.js";
-import { $, escapeAttr, escapeHtml, fmtUsd, formatDateTime } from "./util.js";
+import { $, escapeAttr, escapeHtml, fmtUsd, formatDateTime, t } from "./util.js";
 
 let infoPromise = null;
 let info = { status: null, positions: [], orders: [] };
@@ -67,8 +67,8 @@ function sellableShares(analysis, positions) {
 // are dust, and printing "1.59e-07 sh" tells the reader nothing.
 function fmtHeld(position) {
   const qty = Number(position?.quantity || 0);
-  if (qty > 0 && qty < 0.01) return "moins de 0,01 action (reliquat d'une vente précédente)";
-  return `${fmtQty(qty)} act.`;
+  if (qty > 0 && qty < 0.01) return t("moins de 0,01 action (reliquat d'une vente précédente)", "under 0.01 sh (leftover dust from a previous exit)");
+  return `${fmtQty(qty)} ${t("act.", "sh")}`;
 }
 
 // Orders are sized in shares, never dollars: a dollar notional gets converted
@@ -103,21 +103,30 @@ function orderWarnings(analysis) {
     const blocking = workingOrders(ticker, "buy");
     if (blocking.length) {
       const first = blocking[0];
-      const size = first.notional != null ? ` de ${fmtUsd(first.notional)}` : "";
+      const size = first.notional != null ? ` ${t("de", "for")} ${fmtUsd(first.notional)}` : "";
       warnings.push(
-        `Un ordre d'achat ouvert${size} (statut ${escapeHtml(String(first.status))}) est toujours actif. ` +
-          "Alpaca rejette les ordres d'achat et de vente simultanés sur le même symbole : " +
-          "annulez-le depuis la page Trades ou attendez son exécution avant de vendre.",
+        t(
+          `Un ordre d'achat ouvert${size} (statut ${escapeHtml(String(first.status))}) est toujours actif. ` +
+            "Alpaca rejette les ordres d'achat et de vente simultanés sur le même symbole : " +
+            "annulez-le depuis la page Trades ou attendez son exécution avant de vendre.",
+          `An open buy order${size} (status ${escapeHtml(String(first.status))}) is still working. ` +
+            "Alpaca rejects buy and sell orders working in the same symbol as a potential wash trade: " +
+            "cancel it on the Trades page or wait for it to fill before selling.",
+        ),
       );
     }
   } else {
     const held = info.positions.find((position) => position.symbol === ticker);
     if (held) {
-      const qty = held.quantity != null ? `${Number(held.quantity).toFixed(2)} actions` : "une position";
+      const qty = held.quantity != null ? `${Number(held.quantity).toFixed(2)} ${t("actions", "shares")}` : t("une position", "a position");
       const value = held.market_value != null ? `, ~${fmtUsd(held.market_value)}` : "";
       warnings.push(
-        `Vous détenez déjà ${escapeHtml(ticker)} (${qty}${value}). Cet ordre renforce la ` +
-          "position ; le pilote automatique ne renforce jamais une position existante.",
+        t(
+          `Vous détenez déjà ${escapeHtml(ticker)} (${qty}${value}). Cet ordre renforce la ` +
+            "position ; le pilote automatique ne renforce jamais une position existante.",
+          `You already hold ${escapeHtml(ticker)} (${qty}${value}). This order adds to the ` +
+            "position; autopilot never adds to a position.",
+        ),
       );
     }
   }
@@ -142,17 +151,17 @@ export async function attachPaperOrder(actionsEl, analysis, runId) {
   if (isSell && (heldQty <= 0 || sellableValue < 1)) {
     let reason;
     if (held && Number(held.quantity) > 0 && held.available != null && Number(held.available) <= 0) {
-      reason = "les actions vendables sont bloquées dans des ordres ouverts";
+      reason = t("les actions vendables sont bloquées dans des ordres ouverts", "the sellable shares are locked in open orders");
     } else if (heldQty <= 0) {
-      reason = "c'est inférieur à la quantité minimale vendable (un millionième d'action)";
+      reason = t("c'est inférieur à la quantité minimale vendable (un millionième d'action)", "that is below the smallest sellable quantity (a millionth of a share)");
     } else {
-      reason = `au cours du courtier cela représente environ ${fmtUsd(sellableValue)}, sous le minimum de 1 $`;
+      reason = t(`au cours du courtier cela représente environ ${fmtUsd(sellableValue)}, sous le minimum de 1 $`, `at the broker's price that is about ${fmtUsd(sellableValue)}, under the $1 minimum order`);
     }
     const note = document.createElement("div");
     note.className = "paper-order";
     note.innerHTML =
-      `<p class="hint flag-warn paper-warn">Vous détenez ${escapeHtml(fmtHeld(held))} de ` +
-      `${escapeHtml(ticker)} : ${reason}. Rien à placer.</p>`;
+      `<p class="hint flag-warn paper-warn">${t("Vous détenez", "You hold")} ${escapeHtml(fmtHeld(held))} ${t("de", "of")} ` +
+      `${escapeHtml(ticker)} : ${reason}. ${t("Rien à placer.", "Nothing to place.")}</p>`;
     actionsEl.prepend(note);
     return;
   }
@@ -161,44 +170,44 @@ export async function attachPaperOrder(actionsEl, analysis, runId) {
   const warnings = orderWarnings(analysis);
   const sizeHint = isSell
     ? (held && held.available != null && floor6(held.available) !== floor6(held.quantity)
-        ? `vous détenez ${fmtQty(held.quantity)} act., ${fmtQty(heldQty)} vendables`
-        : `vous détenez ${fmtQty(held?.quantity ?? heldQty)} act.`)
-    : `plafond ${fmtUsd(capUsd)} = ${fmtQty(floorHalf(capUsd / refPrice))} act.`;
+        ? t(`vous détenez ${fmtQty(held.quantity)} act., ${fmtQty(heldQty)} vendables`, `you hold ${fmtQty(held.quantity)} sh, ${fmtQty(heldQty)} sellable now`)
+        : t(`vous détenez ${fmtQty(held?.quantity ?? heldQty)} act.`, `you hold ${fmtQty(held?.quantity ?? heldQty)} sh`))
+    : `${t("plafond", "cap")} ${fmtUsd(capUsd)} = ${fmtQty(floorHalf(capUsd / refPrice))} ${t("act.", "sh")}`;
   const panel = document.createElement("div");
   panel.className = "paper-order";
   panel.innerHTML = `
     <div class="add-row paper-row">
       <button class="add-btn paper-open-btn" id="paper-open-${escapeAttr(ticker)}" type="button"
-              aria-expanded="false" aria-controls="paper-review-${escapeAttr(ticker)}">Ordre simulé</button>
-      ${status.enabled ? "" : '<span class="muted">Passation d\'ordres désactivée (interrupteur coupé)</span>'}
+              aria-expanded="false" aria-controls="paper-review-${escapeAttr(ticker)}">${t("Ordre simulé", "Paper order")}</button>
+      ${status.enabled ? "" : `<span class="muted">${t("Passation d'ordres désactivée (interrupteur coupé)", "Submissions are disabled (kill switch)")}</span>`}
     </div>
     <div class="paper-review hidden" id="paper-review-${escapeAttr(ticker)}">
       <div class="paper-facts">
-        <div><span>Symbole</span><strong>${escapeHtml(ticker)}</strong></div>
-        <div><span>Sens</span><strong>${escapeHtml(analysis.decision)}</strong></div>
-        <div><span>Ordre</span><strong>Au marché · valable le jour</strong><small>hors horaires étendus</small></div>
-        <div><span>Prix de référence</span><strong>${analysis.price != null ? `$${Number(analysis.price).toFixed(2)}` : "Indisponible"}</strong><small>${analysis.as_of ? escapeHtml(formatDateTime(analysis.as_of)) : "aucun horodatage"}</small></div>
-        <div><span>Prix en direct</span><strong id="paper-live-${escapeAttr(ticker)}">chargé avec le graphique</strong></div>
-        <div><span>Pouvoir d'achat</span><strong id="paper-bp-${escapeAttr(ticker)}">chargement…</strong></div>
-        <div><span>Exposition après</span><strong id="paper-exp-${escapeAttr(ticker)}">chargement…</strong></div>
+        <div><span>${t("Symbole", "Symbol")}</span><strong>${escapeHtml(ticker)}</strong></div>
+        <div><span>${t("Sens", "Side")}</span><strong>${escapeHtml(analysis.decision)}</strong></div>
+        <div><span>${t("Ordre", "Order")}</span><strong>${t("Au marché · valable le jour", "Market · good for the day")}</strong><small>${t("hors horaires étendus", "extended hours off")}</small></div>
+        <div><span>${t("Prix de référence", "Reference price")}</span><strong>${analysis.price != null ? `$${Number(analysis.price).toFixed(2)}` : t("Indisponible", "Unavailable")}</strong><small>${analysis.as_of ? escapeHtml(formatDateTime(analysis.as_of)) : t("aucun horodatage", "no timestamp")}</small></div>
+        <div><span>${t("Prix en direct", "Live price")}</span><strong id="paper-live-${escapeAttr(ticker)}">${t("chargé avec le graphique", "loads with the chart")}</strong></div>
+        <div><span>${t("Pouvoir d'achat", "Buying power")}</span><strong id="paper-bp-${escapeAttr(ticker)}">${t("chargement…", "loading…")}</strong></div>
+        <div><span>${t("Exposition après", "Exposure after")}</span><strong id="paper-exp-${escapeAttr(ticker)}">${t("chargement…", "loading…")}</strong></div>
       </div>
       ${warnings.map((text) => `<p class="hint flag-warn paper-warn">${text}</p>`).join("")}
-      <div class="chart-holder" id="paper-chart-${escapeAttr(ticker)}"><p class="hint">Le graphique sur 6 mois se charge à l'ouverture de cette fiche.</p></div>
+      <div class="chart-holder" id="paper-chart-${escapeAttr(ticker)}"><p class="hint">${t("Le graphique sur 6 mois se charge à l'ouverture de cette fiche.", "The six-month price chart loads when the review opens.")}</p></div>
       <div class="add-row">
-        <label for="paper-qty-${escapeAttr(ticker)}">Quantité (actions)</label>
+        <label for="paper-qty-${escapeAttr(ticker)}">${t("Quantité (actions)", "Quantity (shares)")}</label>
         <input id="paper-qty-${escapeAttr(ticker)}" type="number" min="0.000001" step="any" value="${qty}" ${status.enabled ? "" : "disabled"}>
         ${isSell ? `
-        <button type="button" class="add-btn paper-size" data-size="half">Moitié</button>
-        <button type="button" class="add-btn paper-size" data-size="full">Tout</button>` : ""}
+        <button type="button" class="add-btn paper-size" data-size="half">${t("Moitié", "Half")}</button>
+        <button type="button" class="add-btn paper-size" data-size="full">${t("Tout", "Full")}</button>` : ""}
         <span class="muted">${escapeHtml(sizeHint)}</span>
       </div>
       <label class="paper-confirm">
         <input type="checkbox" id="paper-confirm-${escapeAttr(ticker)}" ${status.enabled ? "" : "disabled"}>
-        <span>J'ai vérifié cet ordre (symbole, sens, quantité)</span>
+        <span>${t("J'ai vérifié cet ordre (symbole, sens, quantité)", "I reviewed this order (symbol, side, size)")}</span>
       </label>
       <div class="add-row">
-        <button class="add-btn paper-place" id="paper-place-${escapeAttr(ticker)}" type="button" disabled>Passer l'ordre simulé</button>
-        <span class="muted">Exécution simulée ; pas d'ordre réel</span>
+        <button class="add-btn paper-place" id="paper-place-${escapeAttr(ticker)}" type="button" disabled>${t("Passer l'ordre simulé", "Place paper order")}</button>
+        <span class="muted">${t("Exécution simulée ; pas d'ordre réel", "Simulated fills; not live-trading proof")}</span>
       </div>
       <p class="paper-status hidden" id="paper-status-${escapeAttr(ticker)}" role="status" aria-live="polite"></p>
     </div>`;
@@ -221,14 +230,14 @@ export async function attachPaperOrder(actionsEl, analysis, runId) {
     const expEl = panel.querySelector(`[id="paper-exp-${ticker}"]`);
     if (!expEl) return;
     if (!account || account.equity == null || account.cash == null || account.equity <= 0) {
-      expEl.textContent = "Indisponible";
+      expEl.textContent = t("Indisponible", "Unavailable");
       return;
     }
     const orderUsd = Number(qtyEl()?.value || 0) * refPrice;
     const deployed = account.equity - account.cash;
     // A sell releases exposure instead of adding it.
     const after = deployed + (isSell ? -orderUsd : orderUsd);
-    expEl.textContent = `${((after / account.equity) * 100).toFixed(1)}% des fonds propres`;
+    expEl.textContent = `${((after / account.equity) * 100).toFixed(1)}% ${t("des fonds propres", "of equity")}`;
   };
 
   openBtn.addEventListener("click", () => {
@@ -244,7 +253,7 @@ export async function attachPaperOrder(actionsEl, analysis, runId) {
           const bpEl = panel.querySelector(`[id="paper-bp-${ticker}"]`);
           if (bpEl && account) {
             bpEl.textContent =
-              account.buying_power != null ? fmtUsd(account.buying_power) : "Indisponible";
+              account.buying_power != null ? fmtUsd(account.buying_power) : t("Indisponible", "Unavailable");
           }
           updateExposure();
         });
@@ -289,7 +298,7 @@ async function loadMarketContext(ticker, analysis) {
   try {
     const data = await fetch(`/api/price-history/${encodeURIComponent(ticker)}`)
       .then((response) => {
-        if (!response.ok) throw new Error(`échec (${response.status})`);
+        if (!response.ok) throw new Error(`${t("échec", "failed")} (${response.status})`);
         return response.json();
       });
     const dates = data.dates || [];
@@ -300,8 +309,8 @@ async function loadMarketContext(ticker, analysis) {
     }
     loadPriceChart(`paper-chart-${ticker}`, analysis, data);
   } catch {
-    if (liveEl) liveEl.textContent = "Indisponible";
-    holder.innerHTML = '<p class="hint">L\'historique des prix est indisponible pour le moment.</p>';
+    if (liveEl) liveEl.textContent = t("Indisponible", "Unavailable");
+    holder.innerHTML = `<p class="hint">${escapeHtml(t("L'historique des prix est indisponible pour le moment.", "Price history is unavailable right now."))}</p>`;
   }
 }
 
@@ -311,7 +320,7 @@ async function placePaperOrder(ticker, analysis, runId) {
   if (!statusEl || !placeBtn) return; // the card was re-rendered mid-submit
   const qty = Number($(`paper-qty-${ticker}`)?.value || 0);
   statusEl.classList.remove("hidden");
-  statusEl.textContent = "Envoi en cours…";
+  statusEl.textContent = t("Envoi en cours…", "Submitting…");
   placeBtn.disabled = true;
   try {
     const response = await fetch("/api/broker/orders", {
@@ -327,20 +336,20 @@ async function placePaperOrder(ticker, analysis, runId) {
     });
     const body = await response.json();
     if (!response.ok) {
-      statusEl.textContent = `Non placé : ${body.detail || response.statusText}`;
+      statusEl.textContent = `${t("Non placé", "Not placed")} : ${body.detail || response.statusText}`;
       placeBtn.disabled = false;
       return;
     }
     const filled = body.filled_avg_price != null
-      ? ` à $${Number(body.filled_avg_price).toFixed(2)}`
+      ? ` ${t("à", "at")} $${Number(body.filled_avg_price).toFixed(2)}`
       : "";
-    const shares = body.qty != null ? `${fmtQty(body.qty)} act.` : "";
+    const shares = body.qty != null ? `${fmtQty(body.qty)} ${t("act.", "sh")}` : "";
     statusEl.innerHTML =
-      `Ordre ${escapeHtml(body.status)}${shares ? ` : ${shares}` : ""}${filled}. ` +
-      '<a href="/portfolio">Ouvrir votre portefeuille</a>';
+      `${t("Ordre", "Order")} ${escapeHtml(body.status)}${shares ? ` : ${shares}` : ""}${filled}. ` +
+      `<a href="/portfolio">${t("Ouvrir votre portefeuille", "Open your portfolio")}</a>`;
     placeBtn.hidden = true;
   } catch (error) {
-    statusEl.textContent = "Échec de l'envoi ; vérifiez la page Trades pour l'état final.";
+    statusEl.textContent = t("Échec de l'envoi ; vérifiez la page Trades pour l'état final.", "Submission failed; check the trading page for its final state.");
     placeBtn.disabled = false;
   }
 }

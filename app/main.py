@@ -380,6 +380,7 @@ async def trading_page():
 async def health():
     return {
         "status": "ok",
+        "language": settings.app_language,
         "llm_configured": settings.llm_configured,
         "llm_model": settings.llm_model if settings.llm_configured else None,
         "mock_mode": not settings.llm_configured,
@@ -408,7 +409,7 @@ async def login_page():
     """The owner-gate login page (P2.2), served raw on purpose: when the gate
     is on it is the only page a stranger ever sees, so it carries no nav and
     no data - just the one field the token goes into."""
-    return HTMLResponse((STATIC_DIR / "login.html").read_text(encoding="utf-8"))
+    return HTMLResponse(pages.localize_html((STATIC_DIR / "login.html").read_text(encoding="utf-8")))
 
 
 @app.post("/api/owner/login")

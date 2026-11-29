@@ -2,7 +2,7 @@
 
 import { AGENTS, STREAM_WINDOW_CHARS } from "./constants.js";
 import { state } from "./state.js";
-import { $ } from "./util.js";
+import { $, t } from "./util.js";
 import { labelFor, renderResultCard, renderSummaryTable, setAgentStatus, setHeader } from "./render.js";
 
 export function handleEvent(event) {
@@ -20,7 +20,7 @@ export function handleEvent(event) {
       if (!cell || !pre) break;
       pre.textContent = (pre.textContent + String(event.text || "")).slice(-STREAM_WINDOW_CHARS);
       if (event.truncated && !cell.classList.contains("truncated")) {
-        pre.textContent += "\n…flux tronqué (la suite continue ; fenêtre d'affichage limitée)";
+        pre.textContent += t("\n…flux tronqué (la suite continue ; fenêtre d'affichage limitée)", "\n…stream truncated (output continued; display window capped)");
         cell.classList.add("truncated");
       }
       if (!cell.classList.contains("has-stream")) {
@@ -30,7 +30,7 @@ export function handleEvent(event) {
         row.tabIndex = 0;
         row.setAttribute("role", "button");
         row.setAttribute("aria-expanded", "false");
-        row.setAttribute("aria-label", `${label} raisonnement en direct, Entrée pour afficher`);
+        row.setAttribute("aria-label", t(`${label} raisonnement en direct, Entrée pour afficher`, `${label} live reasoning, press Enter to toggle`));
         const hint = row.querySelector(".stream-hint");
         if (hint) hint.hidden = false;
       }
@@ -40,24 +40,24 @@ export function handleEvent(event) {
     }
     case "agent_started":
       entry.runningAgents?.add(event.agent);
-      setAgentStatus(ticker, event.agent, "running", "En cours…");
+      setAgentStatus(ticker, event.agent, "running", t("En cours…", "Running…"));
       break;
     case "agent_completed": {
-      const resultLabel = event.signal ? labelFor(event.agent, event.signal, event.confidence) : "Terminé";
+      const resultLabel = event.signal ? labelFor(event.agent, event.signal, event.confidence) : t("Terminé", "Complete");
       setAgentStatus(ticker, event.agent, "done", resultLabel, event.duration_s, event.signal);
       if (event.summary) entry.agents[event.agent] = { signal: event.signal, confidence: event.confidence, summary: event.summary };
       entry.runningAgents?.delete(event.agent);
       // No live token stream for this agent? Its row can still peek at the
       // finished one-line summary while the rest of the run continues.
-      attachPeek(ticker, event.agent, event.summary, "résumé");
+      attachPeek(ticker, event.agent, event.summary, t("résumé", "summary"));
       markAgentDone(entry, event.agent);
       updateProgress(ticker, entry);
       break;
     }
     case "agent_failed":
       entry.runningAgents?.delete(event.agent);
-      setAgentStatus(ticker, event.agent, "failed", "⚠ Indisponible", null, null, event.error || "");
-      attachPeek(ticker, event.agent, event.error, "détails de l'erreur");
+      setAgentStatus(ticker, event.agent, "failed", t("⚠ Indisponible", "⚠ Unavailable"), null, null, event.error || "");
+      attachPeek(ticker, event.agent, event.error, t("détails de l'erreur", "error details"));
       markAgentDone(entry, event.agent);
       updateProgress(ticker, entry);
       break;
@@ -65,10 +65,10 @@ export function handleEvent(event) {
       entry.failed = true;
       entry.done = entry.total;
       entry.runningAgents?.clear();
-      setHeader(ticker, null, `échec : ${event.error || "données de marché indisponibles"}`, null);
+      setHeader(ticker, null, t(`échec : ${event.error || "données de marché indisponibles"}`, `failed: ${event.error || "market data unavailable"}`), null);
       updateProgress(ticker, entry);
       announceTickerResult(ticker, true);
-      renderResultCard({ ticker, error: event.error || "Données de marché indisponibles", decision: "HOLD", confidence: 0, risk_flags: [] });
+      renderResultCard({ ticker, error: event.error || t("Données de marché indisponibles", "Market data unavailable"), decision: "HOLD", confidence: 0, risk_flags: [] });
       renderSummaryTable();
       break;
     case "ticker_completed":
@@ -103,7 +103,7 @@ function attachPeek(ticker, agentKey, text, ariaKind) {
   row.tabIndex = 0;
   row.setAttribute("role", "button");
   row.setAttribute("aria-expanded", "false");
-  row.setAttribute("aria-label", `${label} ${ariaKind}, Entrée pour afficher`);
+  row.setAttribute("aria-label", t(`${label} ${ariaKind}, Entrée pour afficher`, `${label} ${ariaKind}, press Enter to toggle`));
   const hint = row.querySelector(".stream-hint");
   if (hint) hint.hidden = false;
 }
@@ -122,8 +122,8 @@ function announceTickerResult(ticker, failed, decision) {
   const total = state.tickers.size;
   const done = [...state.tickers.values()].filter((entry) => entry.done >= entry.total).length;
   status.textContent = failed
-    ? `${ticker} en échec · ${done} sur ${total} analysé${total > 1 ? "s" : ""}`
-    : `${ticker} : ${decision || "HOLD"} · ${done} sur ${total} analysé${total > 1 ? "s" : ""}`;
+    ? t(`${ticker} en échec · ${done} sur ${total} analysé${total > 1 ? "s" : ""}`, `${ticker} failed · ${done} of ${total} analyzed`)
+    : t(`${ticker} : ${decision || "HOLD"} · ${done} sur ${total} analysé${total > 1 ? "s" : ""}`, `${ticker}: ${decision || "HOLD"} · ${done} of ${total} analyzed`);
 }
 
 export function updateProgress(ticker, entry) {
@@ -140,7 +140,7 @@ export function updateProgress(ticker, entry) {
     else if (entry.runningAgents?.has(key)) stateClass = " running";
     seg.className = `seg${stateClass}`;
   });
-  count.textContent = entry.failed ? "Échec · réessai possible" : `${entry.done}/${entry.total}`;
+  count.textContent = entry.failed ? t("Échec · réessai possible", "Failed · retry available") : `${entry.done}/${entry.total}`;
   updateOverallProgress();
 }
 

@@ -13,12 +13,13 @@
   } catch (_) {
     /* features stay off when the endpoint is unreachable */
   }
+  const t = window.BTA_UI?.t || ((fr) => fr);
   const items = [
-    { key: "accuracy", label: "Accuracy", href: "/accuracy" },
-    { key: "compare", label: "Compare", href: "/compare" },
-    { key: "watchlist", label: "Watchlist", href: "/watchlist" },
+    { key: "accuracy", label: t("Précision", "Accuracy"), href: "/accuracy" },
+    { key: "compare", label: t("Comparer", "Compare"), href: "/compare" },
+    { key: "watchlist", label: t("Liste de suivi", "Watchlist"), href: "/watchlist" },
   ];
-  const nav = document.querySelector('nav[aria-label="Primary navigation"]');
+  const nav = document.querySelector("header nav");
   if (!nav) return;
   const anchor = nav.querySelector("a[href='/portfolio']"); // insert before Trades
   for (const item of items) {

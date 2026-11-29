@@ -1,6 +1,6 @@
 /* Save a finished analysis to the SQLite watchlist (ROADMAP P1.4). */
 
-import { $, getClientId, showToast } from "./util.js";
+import { $, getClientId, showToast, t } from "./util.js";
 import { CLIENT_ID_KEY } from "./constants.js";
 
 export async function saveToWatchlist(ticker, runId, note = "") {
@@ -19,26 +19,26 @@ export async function saveToWatchlist(ticker, runId, note = "") {
     const body = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(
-        (typeof body.detail === "string" && body.detail) || `échec (${response.status})`
+        (typeof body.detail === "string" && body.detail) || `${t("échec", "failed")} (${response.status})`
       );
     }
     if (noteEl) {
       noteEl.textContent = body.already_watched
-        ? "✓ Déjà suivi (référence conservée)"
-        : "✓ Enregistré dans la liste de suivi";
+        ? t("✓ Déjà suivi (référence conservée)", "✓ Already on watchlist (baseline kept)")
+        : t("✓ Enregistré dans la liste de suivi", "✓ Saved to watchlist");
       noteEl.classList.remove("hidden");
     }
     showToast(
       body.already_watched
-        ? `${ticker} est déjà dans la liste de suivi`
-        : `${ticker} enregistré dans la liste de suivi`
+        ? t(`${ticker} est déjà dans la liste de suivi`, `${ticker} is already on the watchlist`)
+        : t(`${ticker} enregistré dans la liste de suivi`, `${ticker} saved to watchlist`)
     );
     if (button) {
-      button.textContent = "Suivi";
+      button.textContent = t("Suivi", "Watching");
       button.disabled = true;
     }
   } catch (error) {
-    showToast(`Impossible d'enregistrer ${ticker} : ${error.message}`, true);
+    showToast(t(`Impossible d'enregistrer ${ticker} : ${error.message}`, `Could not save ${ticker}: ${error.message}`), true);
     if (button) button.disabled = false;
   }
 }

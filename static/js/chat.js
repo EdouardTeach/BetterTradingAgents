@@ -2,7 +2,7 @@
 
 import { CLIENT_ID_KEY } from "./constants.js";
 import { state } from "./state.js";
-import { $, escapeAttr, escapeHtml, getClientId, showToast } from "./util.js";
+import { $, escapeAttr, escapeHtml, getClientId, showToast, t } from "./util.js";
 
 export function chatState(ticker) {
   if (!state.chats.has(ticker)) {
@@ -41,15 +41,15 @@ function renderChatMessages(ticker) {
   if (!list) return;
   const bubble = (message) => `
     <div class="chat-msg ${message.role === "user" ? "user" : "assistant"}">
-      <span class="chat-author">${message.role === "user" ? "Vous" : "Gérant de portefeuille"}</span>
+      <span class="chat-author">${message.role === "user" ? t("Vous", "You") : t("Gérant de portefeuille", "Portfolio Manager")}</span>
       <p>${escapeHtml(message.content)}</p>
     </div>`;
   const typing = chat.busy
-    ? '<div class="chat-msg assistant"><span class="chat-author">Gérant de portefeuille</span><p class="chat-typing" aria-label="Le gérant répond"><span></span><span></span><span></span></p></div>'
+    ? `<div class="chat-msg assistant"><span class="chat-author">${escapeHtml(t("Gérant de portefeuille", "Portfolio Manager"))}</span><p class="chat-typing" aria-label="${escapeAttr(t("Le gérant répond", "Manager is answering"))}"><span></span><span></span><span></span></p></div>`
     : "";
   const markup = chat.messages.map(bubble).join("") + typing;
   list.innerHTML = markup
-    || '<p class="chat-empty">Posez vos questions sur la décision, les arguments ou la place de cette action dans votre portefeuille.</p>';
+    || `<p class="chat-empty">${escapeHtml(t("Posez vos questions sur la décision, les arguments ou la place de cette action dans votre portefeuille.", "Ask about the decision, the evidence behind it, or how this ticker fits your own plans."))}</p>`;
   list.scrollTop = list.scrollHeight;
 }
 
@@ -76,13 +76,13 @@ export async function sendChatMessage(ticker) {
       body: JSON.stringify({ ticker, messages: chat.messages.slice(-20) }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.detail || `échec (${response.status})`);
+    if (!response.ok) throw new Error(payload.detail || `${t("échec", "failed")} (${response.status})`);
     chat.messages.push({ role: "assistant", content: payload.answer });
   } catch (error) {
     // Put the question back so it can be edited and resent.
     chat.messages.pop();
     input.value = content;
-    showToast(`Impossible d'obtenir une réponse : ${error.message}`);
+    showToast(t(`Impossible d'obtenir une réponse : ${error.message}`, `Could not get an answer: ${error.message}`));
   } finally {
     chat.busy = false;
     input.disabled = false;

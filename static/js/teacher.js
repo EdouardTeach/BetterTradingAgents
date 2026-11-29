@@ -2,7 +2,7 @@
 
 import { CLIENT_ID_KEY } from "./constants.js";
 import { state } from "./state.js";
-import { $, escapeHtml, getClientId, showToast } from "./util.js";
+import { $, escapeHtml, getClientId, showToast, t } from "./util.js";
 
 const cache = new Map();
 
@@ -34,7 +34,7 @@ export async function toggleTeacher(ticker) {
   if (!state.runId) return;
 
   button.disabled = true;
-  body.innerHTML = '<p class="teacher-loading" role="status">Le professeur prépare son explication…</p>';
+  body.innerHTML = `<p class="teacher-loading" role="status">${escapeHtml(t("Le professeur prépare son explication…", "Preparing plain-English explanation…"))}</p>`;
   try {
     const response = await fetch(`/api/runs/${encodeURIComponent(state.runId)}/explain`, {
       method: "POST",
@@ -45,14 +45,14 @@ export async function toggleTeacher(ticker) {
       body: JSON.stringify({ ticker }),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.detail || `échec (${response.status})`);
+    if (!response.ok) throw new Error(payload.detail || `${t("échec", "failed")} (${response.status})`);
     cache.set(key, payload.explanation);
     body.innerHTML = formatExplanation(payload.explanation);
   } catch (error) {
     body.innerHTML = "";
     panel.hidden = true;
     button.setAttribute("aria-expanded", "false");
-    showToast(`Impossible d'obtenir l'explication : ${error.message}`);
+    showToast(t(`Impossible d'obtenir l'explication : ${error.message}`, `Could not get explanation: ${error.message}`));
   } finally {
     button.disabled = false;
   }

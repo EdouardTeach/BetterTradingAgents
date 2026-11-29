@@ -1,6 +1,6 @@
 import { CLIENT_ID_KEY } from "./constants.js";
 import { state } from "./state.js";
-import { $, escapeHtml, getClientId, showToast } from "./util.js";
+import { $, escapeHtml, getClientId, showToast, t } from "./util.js";
 
 const cache = new Map();
 
@@ -15,13 +15,13 @@ function renderDebate(debate) {
   const opinions = Array.isArray(debate?.opinions) ? debate.opinions : [];
   const cards = opinions.map((opinion) => `
     <article class="economist-card">
-      <h4>${escapeHtml(opinion.label || opinion.school || "Profil d’investisseur")}</h4>
+      <h4>${escapeHtml(opinion.label || opinion.school || t("Profil d’investisseur", "Investor profile"))}</h4>
       <p>${renderOpinionText(opinion.text)}</p>
     </article>`).join("");
   const synthesis = debate?.synthesis
-    ? `<section class="economist-synthesis"><h4>Comment choisir selon votre profil</h4><p>${renderOpinionText(debate.synthesis)}</p></section>`
+    ? `<section class="economist-synthesis"><h4>${escapeHtml(t("Comment choisir selon votre profil", "How to choose for your profile"))}</h4><p>${renderOpinionText(debate.synthesis)}</p></section>`
     : "";
-  return `${cards}${synthesis}` || "<p>Aucun avis n’a été renvoyé.</p>";
+  return `${cards}${synthesis}` || `<p>${escapeHtml(t("Aucun avis n’a été renvoyé.", "No profile reading was returned."))}</p>`;
 }
 
 export async function toggleEconomists(ticker) {
@@ -35,7 +35,7 @@ export async function toggleEconomists(ticker) {
   button.setAttribute("aria-expanded", String(!isOpen));
   if (isOpen || cache.has(ticker)) return;
 
-  body.innerHTML = '<p class="teacher-loading">Comparaison des profils Prudent et Offensif…</p>';
+  body.innerHTML = `<p class="teacher-loading">${escapeHtml(t("Comparaison des profils Prudent et Offensif…", "Comparing Cautious and Aggressive profiles…"))}</p>`;
   try {
     const response = await fetch(`/api/runs/${encodeURIComponent(state.runId)}/economists`, {
       method: "POST",
@@ -55,6 +55,6 @@ export async function toggleEconomists(ticker) {
   } catch (error) {
     const message = error?.message || String(error);
     body.textContent = "";
-    showToast(`Impossible d'obtenir la comparaison : ${message}`);
+    showToast(t(`Impossible d'obtenir la comparaison : ${message}`, `Could not get comparison: ${message}`));
   }
 }

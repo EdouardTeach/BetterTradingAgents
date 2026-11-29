@@ -13,23 +13,25 @@ export const ICONS = {
   manager: '<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="11" height="8" rx="2"/><path d="M6 5V3.6A1.6 1.6 0 0 1 7.6 2h.8A1.6 1.6 0 0 1 10 3.6V5M2.5 8.5h11"/></svg>',
 };
 
+const t = window.BTA_UI.t;
+
 export const AGENTS = [
-  { key: "market", label: "Marché", stage: "Research" },
-  { key: "technical", label: "Technique", stage: "Research" },
-  { key: "fundamental", label: "Fondamentaux", stage: "Research" },
-  { key: "news", label: "Actualités", stage: "Research" },
+  { key: "market", label: t("Marché", "Market"), stage: "Research" },
+  { key: "technical", label: t("Technique", "Technical"), stage: "Research" },
+  { key: "fundamental", label: t("Fondamentaux", "Fundamentals"), stage: "Research" },
+  { key: "news", label: t("Actualités", "News"), stage: "Research" },
   { key: "sentiment", label: "Sentiment", stage: "Research" },
-  { key: "forecast", label: "Prévisions", stage: "Research" },
-  { key: "bull", label: "Haussier", stage: "Debate" },
-  { key: "bear", label: "Baissier", stage: "Debate" },
-  { key: "judge", label: "Juge", stage: "Debate", judge: true },
-  { key: "manager", label: "Gérant de portefeuille", stage: "Decision" },
+  { key: "forecast", label: t("Prévisions", "Forecast"), stage: "Research" },
+  { key: "bull", label: t("Haussier", "Bull"), stage: "Debate" },
+  { key: "bear", label: t("Baissier", "Bear"), stage: "Debate" },
+  { key: "judge", label: t("Juge", "Judge"), stage: "Debate", judge: true },
+  { key: "manager", label: t("Gérant de portefeuille", "Portfolio manager"), stage: "Decision" },
 ];
 
 export const STAGE_LABELS = {
-  Research: "Recherche",
-  Debate: "Débat",
-  Decision: "Décision",
+  Research: t("Recherche", "Research"),
+  Debate: t("Débat", "Debate"),
+  Decision: t("Décision", "Decision"),
 };
 
 export const RESEARCH_KEYS = ["market", "technical", "fundamental", "news", "sentiment", "forecast"];
@@ -48,15 +50,15 @@ export const ADVANCED_OPEN_KEY = "bta:advancedOpen";
 export const OUTLOOK_KEY = "bta:outlook";
 export const DEPTH_KEY = "bta:depth";
 export const DEPTH_PROFILES = {
-  fast: { label: "Rapide", research: ["technical", "forecast"], debate: false },
+  fast: { label: t("Rapide", "Fast"), research: ["technical", "forecast"], debate: false },
   pro: { label: "Pro", research: ["market", "technical", "news", "forecast"] },
   max: { label: "Max", research: ["market", "technical", "fundamental", "news", "forecast", "sentiment"], judge: true },
 };
 export const EVIDENCE_META = {
-  market: { title: "Marché" },
-  technical: { title: "Technique" },
-  fundamental: { title: "Fondamentaux" },
-  news: { title: "Actualités" },
+  market: { title: t("Marché", "Market") },
+  technical: { title: t("Technique", "Technical") },
+  fundamental: { title: t("Fondamentaux", "Fundamentals") },
+  news: { title: t("Actualités", "News") },
   sentiment: { title: "Sentiment" },
-  forecast: { title: "Prévisions" },
+  forecast: { title: t("Prévisions", "Forecast") },
 };

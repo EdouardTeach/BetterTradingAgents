@@ -3,7 +3,7 @@
    stated in the text summary below the graphic, so color and pointer input
    are never required. */
 
-import { escapeHtml } from "./util.js";
+import { escapeHtml, t } from "./util.js";
 
 const HEIGHT = 190;
 const PAD = { top: 14, right: 16, bottom: 24, left: 46 };
@@ -19,7 +19,7 @@ export async function loadPriceChart(targetId, analysis, prefetched = null) {
   try {
     const data = prefetched || await fetch(`/api/price-history/${encodeURIComponent(analysis.ticker)}`)
       .then((response) => {
-        if (!response.ok) throw new Error(`échec (${response.status})`);
+        if (!response.ok) throw new Error(`${t("échec", "failed")} (${response.status})`);
         return response.json();
       });
     state.set(target, { analysis, data });
@@ -38,7 +38,7 @@ export async function loadPriceChart(targetId, analysis, prefetched = null) {
       });
     }
   } catch (error) {
-    target.innerHTML = `<p class="hint">L'historique des prix est indisponible pour le moment (${escapeHtml(error.message)}).</p>`;
+    target.innerHTML = `<p class="hint">${escapeHtml(t(`L'historique des prix est indisponible pour le moment (${error.message}).`, `Price history is unavailable right now (${error.message}).`))}</p>`;
   }
 }
 
@@ -47,7 +47,7 @@ function renderChart(target) {
   const dates = data.dates || [];
   const closes = data.closes || [];
   if (dates.length < 2 || closes.length < 2) {
-    target.innerHTML = `<p class="hint">Aucun historique des prix n'est disponible pour ce ticker pour le moment.</p>`;
+    target.innerHTML = `<p class="hint">${escapeHtml(t("Aucun historique des prix n'est disponible pour ce ticker pour le moment.", "No price history is available for this ticker right now."))}</p>`;
     return;
   }
 
@@ -126,7 +126,7 @@ function renderChart(target) {
     const nearCurrent = mx > W - PAD.right - 170 && Math.abs(my - currentY) < 26;
     marks.push(
       `<circle class="chart-analysis" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4"></circle>`,
-      `<text class="chart-label" x="${mx.toFixed(1)}" y="${(my - (nearCurrent ? 26 : 9)).toFixed(1)}" text-anchor="${anchor}">Analyse $${Number(analysisPrice).toFixed(2)} (${escapeHtml(asOfDate)})</text>`
+      `<text class="chart-label" x="${mx.toFixed(1)}" y="${(my - (nearCurrent ? 26 : 9)).toFixed(1)}" text-anchor="${anchor}">${t("Analyse", "Analysis")} $${Number(analysisPrice).toFixed(2)} (${escapeHtml(asOfDate)})</text>`
     );
   }
   const lastX = x(closes.length - 1);
@@ -134,7 +134,7 @@ function renderChart(target) {
   marks.push(
     `<line class="chart-current" x1="${PAD.left}" y1="${lastY.toFixed(1)}" x2="${(W - PAD.right).toFixed(1)}" y2="${lastY.toFixed(1)}"></line>`,
     `<circle class="chart-current-dot" cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3.5"></circle>`,
-    `<text class="chart-label" x="${(W - PAD.right - 8).toFixed(1)}" y="${(lastY - 8).toFixed(1)}" text-anchor="end">Actuel $${Number(currentPrice).toFixed(2)}</text>`
+    `<text class="chart-label" x="${(W - PAD.right - 8).toFixed(1)}" y="${(lastY - 8).toFixed(1)}" text-anchor="end">${t("Actuel", "Current")} $${Number(currentPrice).toFixed(2)}</text>`
   );
   if (forecastPrice != null) {
     const fx = x(closes.length - 1 + future);
@@ -144,7 +144,7 @@ function renderChart(target) {
       const lower = forecastPrice * (1 - bandPct / 100);
       marks.push(
         `<polygon class="chart-band" points="${lastX.toFixed(1)},${lastY.toFixed(1)} ${fx.toFixed(1)},${y(upper).toFixed(1)} ${fx.toFixed(1)},${y(lower).toFixed(1)}"></polygon>`,
-        `<text class="chart-label" x="${fx.toFixed(1)}" y="${(y(upper) - 6).toFixed(1)}" text-anchor="end">bande ±${Number(bandPct).toFixed(1)}%</text>`
+        `<text class="chart-label" x="${fx.toFixed(1)}" y="${(y(upper) - 6).toFixed(1)}" text-anchor="end">${t(`bande ±${Number(bandPct).toFixed(1)}%`, `±${Number(bandPct).toFixed(1)}% band`)}</text>`
       );
     }
     if (hasPath) {
@@ -162,7 +162,7 @@ function renderChart(target) {
     const forecastLabelY = Math.abs(fy - lastY) < 24 ? Math.max(fy, lastY) + 26 : fy + 14;
     marks.push(
       `<circle class="chart-forecast-dot" cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="3.5"></circle>`,
-      `<text class="chart-label" x="${fx.toFixed(1)}" y="${forecastLabelY.toFixed(1)}" text-anchor="end">Prévision $${Number(forecastPrice).toFixed(2)} (estimation)</text>`
+      `<text class="chart-label" x="${fx.toFixed(1)}" y="${forecastLabelY.toFixed(1)}" text-anchor="end">${t("Prévision", "Forecast")} $${Number(forecastPrice).toFixed(2)} (${t("estimation", "estimate")})</text>`
     );
   }
 
@@ -174,17 +174,27 @@ function renderChart(target) {
   });
   const changePct = closes[0] ? ((currentPrice / closes[0]) - 1) * 100 : 0;
   const horizonDays = Number(analysis.forecast_horizon_days) || 5;
-  const horizonLabel = horizonDays === 1 ? "Prévision séance suivante" : `Prévision ${horizonDays} j`;
-  const summary =
+  const horizonLabel = horizonDays === 1 ? t("Prévision séance suivante", "Next-session forecast") : t(`Prévision ${horizonDays} j`, `${horizonDays}-day forecast`);
+  const summary = t(
     `Six mois jusqu'au ${dates[dates.length - 1]} : plus haut $${closes[hiIdx].toFixed(2)} le ${dates[hiIdx]}, `
-    + `plus bas $${closes[loIdx].toFixed(2)} le ${dates[loIdx]}, variation ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}%. `
-    + (analysisPrice != null
-      ? `Prix lors de l'analyse $${Number(analysisPrice).toFixed(2)} le ${asOfDate || "date non enregistrée"}${markIdx >= 0 ? "" : " (hors fenêtre du graphique)"}. `
-      : "")
-    + `Actuel $${Number(currentPrice).toFixed(2)}. `
-    + (forecastPrice != null
-      ? `${horizonLabel} $${Number(forecastPrice).toFixed(2)} (estimation${bandPct != null ? `, bande de bruit ±${Number(bandPct).toFixed(1)}%` : ""}).`
-      : "Aucune prévision enregistrée.");
+      + `plus bas $${closes[loIdx].toFixed(2)} le ${dates[loIdx]}, variation ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}%. `
+      + (analysisPrice != null
+        ? `Prix lors de l'analyse $${Number(analysisPrice).toFixed(2)} le ${asOfDate || "date non enregistrée"}${markIdx >= 0 ? "" : " (hors fenêtre du graphique)"}. `
+        : "")
+      + `Actuel $${Number(currentPrice).toFixed(2)}. `
+      + (forecastPrice != null
+        ? `${horizonLabel} $${Number(forecastPrice).toFixed(2)} (estimation${bandPct != null ? `, bande de bruit ±${Number(bandPct).toFixed(1)}%` : ""}).`
+        : "Aucune prévision enregistrée."),
+    `Six months to ${dates[dates.length - 1]}: high $${closes[hiIdx].toFixed(2)} on ${dates[hiIdx]}, `
+      + `low $${closes[loIdx].toFixed(2)} on ${dates[loIdx]}, change ${changePct >= 0 ? "+" : ""}${changePct.toFixed(1)}%. `
+      + (analysisPrice != null
+        ? `Analysis price $${Number(analysisPrice).toFixed(2)} on ${asOfDate || "an unrecorded date"}${markIdx >= 0 ? "" : " (before this chart window)"}. `
+        : "")
+      + `Current $${Number(currentPrice).toFixed(2)}. `
+      + (forecastPrice != null
+        ? `${horizonLabel} $${Number(forecastPrice).toFixed(2)} (estimate${bandPct != null ? `, ±${Number(bandPct).toFixed(1)}% noise band` : ""}).`
+        : "No forecast was recorded."),
+  );
 
   target.innerHTML = `
     <svg class="price-chart" viewBox="0 0 ${W} ${HEIGHT}" role="img" aria-label="${escapeHtml(summary)}" xmlns="http://www.w3.org/2000/svg">

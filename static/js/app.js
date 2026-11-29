@@ -7,7 +7,7 @@ import { downloadReport } from "./report.js";
 import { state } from "./state.js";
 import { addTickerTags, analyzeAnother, removeTickerTag, renderTickerTags } from "./tickers.js";
 import { applyRerunParams, cancelRun, feelingLucky, restoreSavedRun, startAnalysis } from "./run.js";
-import { $, getClientId } from "./util.js";
+import { $, getClientId, t } from "./util.js";
 
 document.addEventListener("DOMContentLoaded", async () => {
   $("analyze-btn").addEventListener("click", () => startAnalysis());
@@ -67,8 +67,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const providers = health.providers || {};
     const providerLine = $("provider-line");
     if (providerLine) providerLine.textContent =
-      `données : ${[providers.prices, providers.fundamentals, providers.news_search, providers.forecast].filter((s) => s && s !== "disabled").join(" · ")}` +
-      ` · modèle : ${health.llm_model || "simulé"}`;
+      `${t("données", "data")} : ${[providers.prices, providers.fundamentals, providers.news_search, providers.forecast].filter((s) => s && s !== "disabled").join(" · ")}` +
+      ` · ${t("modèle", "model")} : ${health.llm_model || t("simulé", "mock")}`;
   } catch (_) {
     // The analysis request will show a concrete error if the server is unavailable.
   }

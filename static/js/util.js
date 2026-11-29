@@ -6,6 +6,7 @@
 export const $ = (id) => document.getElementById(id);
 
 export const {
+  LANG,
   decisionBadge,
   escapeAttr,
   escapeHtml,
@@ -13,6 +14,7 @@ export const {
   fmtCostUsd,
   getClientId,
   showToast,
+  t,
 } = window.BTA_UI;
 
 export function fmtUsd(value) { return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`; }

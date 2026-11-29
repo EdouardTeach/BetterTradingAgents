@@ -15,6 +15,8 @@ from pathlib import Path
 
 from fastapi.responses import HTMLResponse
 
+from app.config import settings
+
 logger = logging.getLogger("pages")
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -27,6 +29,11 @@ FEATURE_LINKS = (
     ("compare", "Compare", "/compare"),
     ("watchlist", "Watchlist", "/watchlist"),
 )
+_FEATURE_LABELS_FR = {
+    "accuracy": "Précision",
+    "compare": "Comparer",
+    "watchlist": "Liste de suivi",
+}
 
 _GEAR_SVG = (
     '<svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/>'
@@ -34,31 +41,78 @@ _GEAR_SVG = (
 )
 
 
+def _lang() -> str:
+    return "en" if settings.app_language == "en" else "fr"
+
+
+def _lang_switch(lang: str) -> str:
+    aria = "Language" if lang == "en" else "Langue"
+    buttons = "".join(
+        f'<button type="button" class="lang-btn{" active" if lang == code else ""}" '
+        f'data-lang="{code}" aria-pressed="{"true" if lang == code else "false"}">{code.upper()}</button>'
+        for code in ("fr", "en")
+    )
+    return f'<div class="lang-switch" role="group" aria-label="{aria}">{buttons}</div>'
+
+
 def render_nav(active: str, features: dict[str, bool]) -> str:
     """The primary nav for one page: chips (home only) + links, current marked."""
+    lang = _lang()
+    is_en = lang == "en"
     parts: list[str] = []
     if active == "home":
         parts.append(
-            '<span id="mode-chip" class="chip hidden" aria-label="Mode simulé : les agents utilisent des règles de secours">mode simulé</span>'
+            '<span id="mode-chip" class="chip hidden" aria-label="Mock mode active: agents use fallback rules">mock mode</span>'
+            if is_en
+            else '<span id="mode-chip" class="chip hidden" aria-label="Mode simulé : les agents utilisent des règles de secours">mode simulé</span>'
         )
         parts.append(
-            '<span id="incognito-chip" class="chip incognito hidden" aria-label="Mode incognito actif : analyse du marché seul, rien d’enregistré">incognito</span>'
+            '<span id="incognito-chip" class="chip incognito hidden" aria-label="Incognito mode active: market-only analysis, nothing saved">incognito</span>'
+            if is_en
+            else '<span id="incognito-chip" class="chip incognito hidden" aria-label="Mode incognito actif : analyse du marché seul, rien d’enregistré">incognito</span>'
         )
-    links = [("home", "Accueil", "/"), ("history", "Historique", "/history")]
-    links += [
-        (key, label, href) for key, label, href in FEATURE_LINKS if features.get(key)
+    links = [
+        ("home", "Home" if is_en else "Accueil", "/"),
+        ("history", "History" if is_en else "Historique", "/history"),
     ]
-    links += [("trades", "Trades", "/portfolio"), ("settings", "Paramètres", "/settings")]
+    links += [
+        (key, label if is_en else _FEATURE_LABELS_FR.get(key, label), href)
+        for key, label, href in FEATURE_LINKS
+        if features.get(key)
+    ]
+    links += [
+        ("trades", "Trades", "/portfolio"),
+        ("settings", "Settings" if is_en else "Paramètres", "/settings"),
+    ]
     for key, label, href in links:
         classes = "nav-link" + (" nav-settings" if key == "settings" else "")
         current = ""
         if key == active:
             classes += " active"
             current = ' aria-current="page"'
-        inner = f"{_GEAR_SVG}<span>Paramètres</span>" if key == "settings" else label
+        inner = f"{_GEAR_SVG}<span>{label}</span>" if key == "settings" else label
         parts.append(f'<a href="{href}" class="{classes}"{current}>{inner}</a>')
+    parts.append(_lang_switch(lang))
+    nav_label = "Primary navigation" if is_en else "Navigation principale"
     body = "\n        ".join(parts)
-    return f'<nav aria-label="Navigation principale">\n        {body}\n      </nav>'
+    return f'<nav aria-label="{nav_label}">\n        {body}\n      </nav>'
+
+
+def localize_html(html: str) -> str:
+    """Stamp the active language onto <html> and load English strings when active."""
+    lang = _lang()
+    for tag in ('<html lang="fr">', '<html lang="en">'):
+        if tag in html:
+            html = html.replace(tag, f'<html lang="{lang}" data-lang="{lang}">', 1)
+            break
+    if lang == "en":
+        ui_tag = '<script src="/static/js/ui.js"></script>'
+        i18n_tag = f'{ui_tag}\n  <script src="/static/js/i18n-en.js"></script>'
+        if ui_tag in html:
+            html = html.replace(ui_tag, i18n_tag, 1)
+        elif "</body>" in html:
+            html = html.replace("</body>", '  <script src="/static/js/i18n-en.js"></script>\n</body>', 1)
+    return html
 
 
 def render_page(filename: str, active: str, features: dict[str, bool]) -> HTMLResponse:
@@ -67,4 +121,5 @@ def render_page(filename: str, active: str, features: dict[str, bool]) -> HTMLRe
     if html.count(NAV_MARKER) != 1:
         logger.error("[pages] %s must contain exactly one %s marker", filename, NAV_MARKER)
         raise RuntimeError(f"{filename} is missing its {NAV_MARKER} marker")
-    return HTMLResponse(html.replace(NAV_MARKER, render_nav(active, features)))
+    rendered = html.replace(NAV_MARKER, render_nav(active, features))
+    return HTMLResponse(localize_html(rendered))

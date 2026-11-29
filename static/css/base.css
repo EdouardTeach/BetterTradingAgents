@@ -144,6 +144,18 @@ nav { display: flex; align-items: center; gap: 10px; flex: none; }
   font-size: 11px; font-weight: 600; padding: 4px 11px; border-radius: 999px;
   border: 1px solid rgba(245, 165, 36, 0.35); background: rgba(245, 165, 36, 0.1); color: var(--hold);
 }
+.lang-switch {
+  display: inline-flex; border: 1px solid var(--border); border-radius: 10px;
+  overflow: hidden; background: var(--panel); flex: none;
+}
+.lang-btn {
+  appearance: none; border: 0; background: transparent; color: var(--muted);
+  cursor: pointer; font: 600 11px var(--font); padding: 7px 9px; letter-spacing: 0.04em;
+  transition: color 0.15s, background 0.15s;
+}
+.lang-btn:hover { color: var(--text); background: var(--panel-2); }
+.lang-btn.active { color: var(--accent); background: rgba(16, 201, 115, 0.12); }
+.lang-btn:disabled { opacity: 0.6; cursor: wait; }
 
 /* ---------- cards and shared text ---------- */
 .card {

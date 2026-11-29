@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from app.config import settings
 from app.models import AgentResult
 
 
@@ -22,9 +23,10 @@ class TaskSpec:
 def agent_instructions(role: str, goal: str, backstory: str) -> str:
     """System prompt for one agent, keeping the role/goal/backstory split the
     framework used to format for us."""
+    target_lang = "English" if settings.app_language == "en" else "French"
     return (
         f"You are {role}.\n\n{backstory}\n\nYour goal: {goal}\n\n"
-        "LANGUAGE: Write all your analysis and answers in French. "
+        f"LANGUAGE: Write all your analysis and answers in {target_lang}. "
         "Keep tickers, numbers, and any structured keywords or field names "
         "(e.g. bullish/bearish/neutral, BUY/HOLD/SELL, JSON keys) exactly "
         "as requested, untranslated."

@@ -4,7 +4,7 @@ import {
   AGENTS, DEPTH_KEY, DEPTH_PROFILES, OUTLOOKS, OUTLOOK_KEY, OUTLOOK_LABELS,
 } from "./constants.js";
 import { state } from "./state.js";
-import { $ } from "./util.js";
+import { $, t } from "./util.js";
 
 export function setOutlook(outlook) {
   state.outlook = OUTLOOKS.includes(outlook) ? outlook : "short_term";
@@ -97,7 +97,7 @@ function agentCount(profileKey) {
 // Agent counts on the buttons depend on the server's debate-rounds setting.
 export function updateDepthLabels() {
   const labels = {
-    fast: `Rapide · ${agentCount("fast")} agents`,
+    fast: `${t("Rapide", "Fast")} · ${agentCount("fast")} agents`,
     pro: `Pro · ${agentCount("pro")} agents`,
     max: `Max · ${agentCount("max")} agents`,
   };

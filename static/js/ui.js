@@ -10,8 +10,14 @@
   // Canonical depth labels, including the legacy aliases normalize_depth
   // accepts server-side (app/depth.py), so old saved runs never print raw
   // "medium"/"expert" keys.
-  const DEPTH_LABELS = { fast: "Rapide", pro: "Pro", max: "Max", medium: "Pro", expert: "Max" };
-  const OUTLOOK_LABELS = { day_trade: "Day trading", short_term: "Court terme", long_term: "Long terme" };
+  const LANG = document.documentElement.dataset.lang === "en" ? "en" : "fr";
+  const t = (fr, en) => (LANG === "en" ? en : fr);
+  const DEPTH_LABELS = { fast: t("Rapide", "Fast"), pro: "Pro", max: "Max", medium: "Pro", expert: "Max" };
+  const OUTLOOK_LABELS = {
+    day_trade: "Day trading",
+    short_term: t("Court terme", "Short term"),
+    long_term: t("Long terme", "Long term"),
+  };
   const TICKER_PATTERN = /^[A-Z0-9.\-]{1,10}$/;
   const DECISION_META = {
     BUY: { className: "buy", icon: "\u25B2" },
@@ -59,11 +65,41 @@
   }
 
   function evidenceLabel(confidence) {
-    if (confidence == null) return "n/d";
+    if (confidence == null) return t("n/d", "n/a");
     const pct = Math.round(confidence * 100);
-    if (pct >= 70) return "Preuves solides";
-    if (pct >= 50) return "Preuves modérées";
-    return "Preuves faibles";
+    if (pct >= 70) return t("Preuves solides", "Strong evidence");
+    if (pct >= 50) return t("Preuves modérées", "Moderate evidence");
+    return t("Preuves faibles", "Low evidence");
+  }
+
+  function wireLanguageSwitch() {
+    document.querySelectorAll(".lang-btn[data-lang]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const nextLang = btn.dataset.lang;
+        if (!nextLang || nextLang === LANG) return;
+        const buttons = [...document.querySelectorAll(".lang-btn")];
+        buttons.forEach((b) => { b.disabled = true; });
+        try {
+          const response = await fetch("/api/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ values: { app_language: nextLang }, clear_secrets: [] }),
+          });
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(body.detail || `HTTP ${response.status}`);
+          window.location.reload();
+        } catch (err) {
+          showToast(t("Impossible de changer la langue : ", "Could not switch language: ") + (err?.message || err), true);
+          buttons.forEach((b) => { b.disabled = false; });
+        }
+      });
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wireLanguageSwitch);
+  } else {
+    wireLanguageSwitch();
   }
 
   // Estimated model cost: single run totals are cents, so keep more decimals
@@ -79,6 +115,7 @@
   window.BTA_UI = {
     DECISION_META,
     DEPTH_LABELS,
+    LANG,
     OUTLOOK_LABELS,
     TICKER_PATTERN,
     decisionBadge,
@@ -88,5 +125,6 @@
     fmtCostUsd,
     getClientId,
     showToast,
+    t,
   };
 })();

@@ -127,6 +127,7 @@ FIELD_GROUPS: list[dict[str, Any]] = [
         "tab": "Analyse",
         "label": "Limites d'analyse",
         "fields": [
+            _field("app_language", "APP_LANGUAGE", "Langue (FR / EN)", choices=("fr", "en"), hint="Langue de l'interface et des analyses IA (fr ou en)"),
             _field("max_tickers", "MAX_TICKERS", "Tickers max", "int", lo=1, hi=20, hint="Tickers acceptés dans une même analyse", example="5"),
             _field("debate_rounds", "DEBATE_ROUNDS", "Tours de débat", "int", lo=1, hi=3, hint="2 ou plus ajoute le juge du débat", example="2"),
             _field("stream_reasoning", "STREAM_REASONING", "Afficher les tokens des agents en direct", "bool", hint="Tokens des agents en direct dans la vue de l'analyse"),
