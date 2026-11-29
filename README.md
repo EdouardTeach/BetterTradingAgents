@@ -1,254 +1,193 @@
 <div align="center">
 
-<img src="static/logo-full.png" width="700" alt="BetterTradingAgents multi-agent market intelligence"/>
+<img src="static/logo-full.png" width="700" alt="BetterTradingAgents — analyse boursière multi-agents"/>
 
-**AI stock research and paper trading, powered by the OpenAI Agents SDK.**
+**Recherche boursière par IA et simulation de portefeuille (*paper trading*), propulsées par l'OpenAI Agents SDK — interface bilingue Français / Anglais.**
 
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 ![OpenAI Agents SDK](https://custom-icon-badges.demolab.com/badge/OpenAI_Agents_SDK-412991?logo=openai&logoColor=white)
 [![uv](https://img.shields.io/badge/uv-managed-de5fe9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](#disclaimer)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](#avertissement)
 
-[Quick start](#quick-start) · [Highlights](#highlights) · [Head-to-head](#head-to-head-with-tradingagents) · [Using the app](#using-the-app) · [Configuration](#configuration) · [API](#api) · [Backtesting](#backtesting) · [Wiki](https://github.com/kingabzpro/BetterTradingAgents/wiki)
+[Démarrage rapide](#démarrage-rapide) · [Points forts](#points-forts) · [Comparatif](#comparatif-avec-tradingagents) · [Utilisation](#utilisation-de-lapplication) · [Configuration](#configuration) · [API](#api) · [Backtesting](#backtesting) · [Wiki](https://github.com/kingabzpro/BetterTradingAgents/wiki)
 
 </div>
 
 ---
 
-BetterTradingAgents researches stocks with a team of AI agents and presents a
-**BUY / HOLD / SELL** decision with its reasoning and risk checks. Choose how
-much research to run, ask the manager follow-up questions, and place simulated
-orders through an Alpaca paper account. Completed calls can be graded against
-subsequent market performance.
+BetterTradingAgents analyse des actions à l'aide d'une équipe d'agents IA et produit une recommandation **BUY / HOLD / SELL** (*Achat / Conserver / Vente*) accompagnée de son raisonnement et de contrôles de risque. Vous choisissez la profondeur d'analyse, posez des questions complémentaires au gestionnaire, explorez l'avis d'un **Professeur d'économie** ou d'un débat **Prudent vs Offensif**, et passez des ordres simulés via un compte **Alpaca Paper**. Les décisions passées peuvent ensuite être évaluées face à l'évolution réelle du marché.
 
-The app runs locally and supports OpenAI-compatible model providers. It is for
-research and paper trading, and does not place live trades. It is inspired by the
-[TradingAgents framework](https://arxiv.org/abs/2412.20138); the
-[wiki](https://github.com/kingabzpro/BetterTradingAgents/wiki) has the details.
+L'application fonctionne en local et prend en charge tout fournisseur compatible OpenAI. Elle est strictement dédiée à la recherche et au *paper trading* (aucun ordre réel). Cette édition francophone (avec bascule instantanée **FR / EN**) est basée sur [kingabzpro/BetterTradingAgents](https://github.com/kingabzpro/BetterTradingAgents), lui-même inspiré du framework [TradingAgents](https://arxiv.org/abs/2412.20138).
 
-![BetterTradingAgents home screen](static/screenshots/home.png?v=99340e7)
+![Écran d'accueil de BetterTradingAgents](static/screenshots/home.png?v=99340e7)
 
-## Quick start
+## Démarrage rapide
 
-### Portable binaries (Python included)
+### Applications portables et bureau (Python inclus)
 
-Download and extract a desktop app from [Releases](https://github.com/EdouardTeach/BetterTradingAgents/releases/latest):
+Téléchargez l'application adaptée à votre système depuis les [Releases](https://github.com/EdouardTeach/BetterTradingAgents/releases/latest) :
 
-- **Windows x64:** `bettertradingagents-desktop-windows-x64.zip` — extract and double-click `bettertradingagents.exe` (keep `_internal` next to it).
-- **macOS (Apple Silicon):** `BetterTradingAgents-macos-arm64.dmg` — drag `BetterTradingAgents.app` to Applications.
-- **Linux x64:** `BetterTradingAgents-x86_64.AppImage` (chmod `+x`, run directly) or `bettertradingagents-desktop-linux-x64.tar.gz` — run `./bettertradingagents`.
+- **Windows x64 :** `bettertradingagents-desktop-windows-x64.zip` — extrayez l'archive puis double-cliquez sur `bettertradingagents.exe` (gardez le dossier `_internal` à côté).
+- **macOS (Apple Silicon) :** `BetterTradingAgents-macos-arm64.dmg` — glissez `BetterTradingAgents.app` dans *Applications*.
+- **Linux x64 :** `BetterTradingAgents-x86_64.AppImage` (`chmod +x` puis exécution directe) ou `bettertradingagents-desktop-linux-x64.tar.gz` (`./bettertradingagents`).
 
-Python is included. Add your provider URL, model, and API key in **Settings**; without a key, the app runs in mock mode.
+Python et toutes les dépendances sont inclus. Renseignez votre URL de fournisseur, modèle et clé API dans **Paramètres** ; sans clé LLM, l'application démarre en **mode simulation** (*mock*).
 
-For terminal downloads and system requirements, see the [installation guide](https://github.com/kingabzpro/BetterTradingAgents/wiki#portable-binaries-python-included).
+### Lancer depuis les sources
 
-### Run from source
-
-You need [Python 3.12+](https://www.python.org/) and [uv](https://docs.astral.sh/uv/).
+Prérequis : [Python 3.12+](https://www.python.org/) et [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/kingabzpro/BetterTradingAgents.git
+git clone https://github.com/EdouardTeach/BetterTradingAgents.git
 cd BetterTradingAgents
-uv sync        # install dependencies
-uv run setup   # arrow-key wizard: LLM + paper account live-tested, other keys format-checked
-uv run app     # start the app on http://127.0.0.1:8000
+uv sync        # installe les dépendances
+uv run setup   # assistant interactif : teste le LLM et Alpaca Paper, vérifie le format des autres clés
+uv run app     # démarre l'application sur http://127.0.0.1:8000
 ```
 
 > [!TIP]
-> No LLM key yet? Leave `LLM_API_KEY` empty and everything runs in clearly
-> labeled mock mode on live market data. The reverse works too: with only an
-> LLM key, every agent still gets real input (yfinance plus deterministic
-> Python math). The `uv run setup` wizard walks the first keys; everything
-> can also be configured in Settings. Fields set in `.env` or the environment
-> must be changed at their source and require a restart.
+> Pas encore de clé LLM ? Laissez `LLM_API_KEY` vide : l'application tourne gratuitement en mode simulation clairement identifié, sur des données de marché réelles (`yfinance`). L'inverse fonctionne aussi : avec une seule clé LLM, chaque agent reçoit de vraies données (`yfinance` + calculs Python déterministes). Les variables définies dans `.env` ou l'environnement système restent verrouillées dans **Paramètres** et nécessitent un redémarrage après modification.
 
-## Highlights
+## Points forts
 
-| Feature | What it does |
+| Fonctionnalité | Ce qu'elle fait |
 |---|---|
-| Parallel research | Researchers, data fetches, and tickers run concurrently. |
-| Market regime | An analyst examines the S&P 500, Nasdaq, VIX, and 10-year yield. |
-| Debate | Bull and bear agents argue the case; at Max depth, a judge reviews both sides. |
-| Social sentiment | Uses Reddit and StockTwits results when available and treats thin crowds as noise. |
-| Risk checks | Applies volatility-scaled sizing and per-ticker, invested, and cash limits. |
-| Decision memory | Grades eligible decisions on return and alpha against SPY; lessons inform later runs. |
-| Manager chat | Answers follow-up questions using the run's research. |
-| Incognito mode | Runs market-only analysis without portfolio access or saved history; download the report before leaving. |
-| Walk-forward backtests | Replays past dates with point-in-time data and grades results against SPY after costs. |
-| Tests | Automated checks and a browser smoke test cover the API, Settings, and web UI. |
-| Run history | Saves regular runs in SQLite so they can be reopened from the Runs page. |
-| Market data | Uses Finnhub, Olostep, and yfinance; Bako (TimesFM) forecasts the selected horizon, with a local ridge-model fallback. |
-| Model providers | Supports OpenAI-compatible endpoints (OpenAI, DeepSeek, OpenRouter, Z.AI, vLLM, Ollama) per role or agent, with fallback when a provider rejects an output format. |
-| Autopilot | Schedules paper sessions with the same risk checks, a deployment budget, bear-market brake, and session webhook. |
-| Frontend | Serves vanilla HTML, CSS, and JavaScript through FastAPI without a frontend build step. |
+| Interface bilingue FR / EN | Bascule en un clic (`FR \| EN`) dans l'en-tête pour l'interface, la navigation et la langue de réponse des agents. |
+| Recherche en parallèle | Analystes, appels de données et tickers sont exécutés simultanément. |
+| Régime de marché | Un analyste évalue S&P 500, Nasdaq, VIX et le rendement obligataire US à 10 ans. |
+| Débat haussier / baissier | Les agents Bull et Bear confrontent leurs thèses ; au niveau *Max*, un juge tranche entre les deux camps. |
+| Pédagogie intégrée | **Professeur d'économie** (vulgarisation claire pour débutants) et débat d'investisseurs **Prudent vs Offensif**. |
+| Sentiment social | Exploite Reddit et StockTwits lorsqu'ils sont disponibles, en écartant les signaux trop faibles. |
+| Contrôles de risque | Dimensionnement ajusté à la volatilité et plafonds par ticker, capital investi et liquidités. |
+| Mémoire décisionnelle | Note les décisions passées (rendement et alpha vs SPY) et réinjecte ces leçons dans les analyses suivantes. |
+| Discussion avec le gestionnaire | Répond à vos questions de suivi à partir des recherches de l'analyse. |
+| Mode Incognito | Analyse uniquement le marché sans accès au portefeuille ni sauvegarde d'historique (export JSON/impression disponible). |
+| Backtests walk-forward | Rejoue des dates passées avec des données d'époque et compare les performances à SPY après frais. |
+| Données & prévisions | Finnhub, Olostep, Tavily, Firecrawl et `yfinance` ; prévisions Bako (TimesFM) ou modèle *ridge* local en repli. |
+| Fournisseurs de modèles | Compatible OpenAI (OpenAI, DeepSeek, OpenRouter, Z.AI, vLLM, Ollama…) globalement ou par rôle, avec diagnostic d'erreur détaillé. |
+| Autopilote | Planifie des sessions *paper trading* avec les mêmes garde-fous, budget de déploiement, frein baissier et webhook. |
+| Frontend léger | HTML, CSS et JavaScript vanilla servis par FastAPI sans étape de build frontend. |
 
-## Head-to-head with TradingAgents
+## Comparatif avec TradingAgents
 
-Six shared NVDA / AMD / MSFT calls, same model, same endpoint, same grading. Measured 2026-10-28.
+Six décisions communes sur NVDA / AMD / MSFT, même modèle, même endpoint, même grille d'évaluation (mesuré le 2026-10-28).
 
-| | BetterTradingAgents (pro) | TradingAgents |
+| | BetterTradingAgents (Pro) | TradingAgents |
 |---|---|---|
-| Cost per decision | ~$0.011 | ~$0.069 |
-| Time per decision | ~9 s | ~3 min |
-| LLM calls per decision | 7 | ~16 |
-| Net P&L, $10k per BUY | Same (-$633) | -$633 |
-| Paper orders + risk caps | Yes | No ¹ |
-| Backtest A/B, holdout, baselines | Yes | Grid scoring |
-| Web app + guarded autopilot | Yes | - |
-| Local-only guard, OS-keychain keys | Yes | - |
-| LLM providers | OpenAI-compatible | Wider (native Anthropic, Google, Azure, Bedrock) |
-| Crash-resume | No | Yes |
+| Coût par décision | ~0,011 $ | ~0,069 $ |
+| Temps par décision | ~9 s | ~3 min |
+| Appels LLM par décision | 7 | ~16 |
+| P&L net (10 k$ par BUY) | Identique (-633 $) | -633 $ |
+| Ordres paper + garde-fous | Oui | Non ¹ |
+| Backtest A/B, holdout, baselines | Oui | Score sur grille |
+| Interface web + autopilote | Oui | - |
+| Garde-fou local, trousseau OS | Oui | - |
+| Fournisseurs LLM | Compatibles OpenAI | Plus large (Anthropic, Google, Azure, Bedrock natifs) |
+| Reprise après crash | Non | Oui |
 
-Both systems produced the same net -$633 on this small sample, while a plain momentum baseline performed better. BetterTradingAgents adds risk-capped paper orders, backtest controls, a web app, and autopilot. The upstream project supports more providers and crash-resume.
+Rapport complet : `backtests/report-vs-upstream-benchmark.md`.
 
-Full report: `backtests/report-vs-upstream-benchmark.md`.
+¹ La documentation du projet d'origine précise qu'il ne s'agit pas d'un simulateur de portefeuille et qu'il n'exécute pas d'ordres.
 
-¹ Upstream's own backtest docs: "not a portfolio simulator, and must not grow one" - orders do not exist there.
-
-## How it works
+## Fonctionnement
 
 ```mermaid
 flowchart LR
-    T["📈 Tickers<br/>up to five"] --> D["📡 Market data<br/>yfinance core · optional Finnhub / Olostep / Bako"]
-    D --> S["🔬 Researchers in parallel<br/>market · technical · fundamental · news<br/>sentiment (crowd proxy) · forecast (hosted → local ridge)"]
-    S --> B["⚔️ Bull vs bear debate<br/>+ judge at Max · skipped at Fast"]
-    B --> PM["👔 Portfolio Manager"]
-    TR["📜 Every call graded vs SPY"] -.-> PM
-    PA["🏦 Paper account"] -.-> PM
-    PM --> RG["🛡️ Risk gate<br/>sizing · caps vs paper equity · forecast check"]
+    T["📈 Tickers<br/>jusqu'à cinq"] --> D["📡 Données de marché<br/>yfinance · Finnhub / Olostep / Tavily / Firecrawl / Bako"]
+    D --> S["🔬 Analystes en parallèle<br/>marché · technique · fondamental · actualités<br/>sentiment · prévision (hébergée → ridge local)"]
+    S --> B["⚔️ Débat Bull vs Bear<br/>+ juge en Max · ignoré en Fast"]
+    B --> PM["👔 Gestionnaire de portefeuille"]
+    TR["📜 Décisions notées vs SPY"] -.-> PM
+    PA["🏦 Compte Paper"] -.-> PM
+    PM --> RG["🛡️ Contrôle de risque<br/>taille · plafonds vs capital · prévision"]
     PA -.-> RG
     RG --> OUT["✅ BUY · HOLD · SELL"]
-    OUT --> C["💬 Manager chat"]
-    OUT --> O["🧾 Paper order"]
+    OUT --> C["💬 Discussion & Professeur / Prudent vs Offensif"]
+    OUT --> O["🧾 Ordre Paper"]
 ```
 
-## Using the app
+## Utilisation de l'application
 
-| Screen | What it does |
+| Écran | Rôle |
 |---|---|
-| **Home** | Analyze up to 5 tickers with outlook and depth, or let **I Am Feeling Lucky** screen candidates. **Incognito** runs market-only and saves nothing. |
-| **History** | Regular runs are saved with a direct `?run=<id>` link; rerun or cancel from the live view. |
-| **Trades** | Paper account: equity curve, positions, order lifecycle, return vs SPY, reconciliation drift banner, and the **Autopilot** card for scheduled sessions (notifications optional). |
-| **Settings** | Configure providers and app behavior. Unlocked fields apply live, and the experimentation switch adds opt-in retired pages. |
-
-Screen-by-screen walkthrough with screenshots: wiki [Usage](https://github.com/kingabzpro/BetterTradingAgents/wiki/Usage).
+| **Accueil** | Lancez l'analyse de 1 à 5 tickers (horizon et profondeur au choix) ou utilisez la sélection automatique (**Découverte**). **Incognito** n'enregistre rien. |
+| **Historique** | Retrouvez vos analyses enregistrées via `?run=<id>`, relancez ou interrompez un run en direct. |
+| **Trades** | Suivez votre compte *paper* : courbe d'équité, positions, cycle des ordres, rendement vs SPY, réconciliation et carte **Autopilote**. |
+| **Paramètres** | Configurez vos clés API, la langue (`FR / EN`) et le comportement de l'application. Les champs non verrouillés s'appliquent en direct. |
 
 > [!TIP]
-> In the recorded DeepSeek V4.1 Flash benchmark, one ticker cost
-> about **$0.02 at Fast (3 agents), $0.04 at Pro (7 agents), $0.07 at Max
-> (10 agents)** - the measured median of 88 real Max runs; news-heavy
-> sessions run higher, and DeepSeek off-peak is half price. Mock mode is
-> free, and an LLM key is the only paid prerequisite: every data provider
-> has a free tier and yfinance needs no key.
+> Lors du benchmark enregistré avec DeepSeek V4.1 Flash, un ticker coûtait environ **0,02 $ en Fast (3 agents), 0,04 $ en Pro (7 agents) et 0,07 $ en Max (10 agents)** (médiane mesurée sur 88 exécutions Max réelles ; tarif réduit de moitié en heures creuses DeepSeek). Le mode simulation est gratuit et chaque fournisseur de données dispose d'une offre gratuite (`yfinance` ne nécessite aucune clé).
 
 ## Configuration
 
-Configuration priority per configured field is `.env` → process environment →
-saved Settings (OS keychain for keys when available) → defaults. Empty values allow saved fallbacks.
-Fields set in `.env` or the environment are locked in Settings; edit them at their
-source and restart, or remove/comment them to use Settings. Other changes apply live. Key
-sign-up links and what is optional: wiki [Providers](https://github.com/kingabzpro/BetterTradingAgents/wiki/Providers).
+Ordre de priorité par paramètre : `.env` → variables d'environnement → Paramètres enregistrés (trousseau système pour les secrets si disponible) → valeurs par défaut.
 
-| Variable | Default | Purpose |
+| Variable | Défaut | Rôle |
 |---|---|---|
-| `LLM_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible endpoint: OpenAI, DeepSeek, OpenRouter, Z.AI, vLLM, Ollama... |
-| `LLM_API_KEY` | Not set | Enables the LLM agents; without it, mock mode |
-| `LLM_MODEL` | `gpt-6-luna` | Model for every role without an override |
-| `FINNHUB_API_KEY` | Not set | Fundamentals and news (yfinance fallback) |
-| `OLOSTEP_API_KEY` | Not set | Web search + scraping for news, and social sentiment (recommended); without it, news falls back to any other configured search key, then yfinance |
-| `BAKO_API_KEY` | Not set | Forecast for the run's outlook horizon (TimesFM via Bako); without it, a local ridge model on yfinance closes |
-| `ALPACA_API_KEY_ID` | Not set | Alpaca **paper** key; enables paper trading |
-| `ALPACA_TRADING_ENABLED` | `0` | Kill switch for order submissions |
-| `TERMINAL_LOGGING` | `0` | `1` shows the full INFO log trail and uvicorn request lines in the terminal |
-| `APP_PORT` | `8000` | Port for `uv run app`; if busy, the next free port is used automatically |
-| `AUTOMATION_*` | see `.env.example` | Autopilot schedule, candidates, confidence bar, budget, webhook |
-| `WEBHOOK_URL` | Not set | One plain-text POST per finished autopilot session |
+| `APP_LANGUAGE` | `fr` | Langue par défaut (`fr` ou `en`) pour l'interface et les prompts agents |
+| `LLM_BASE_URL` | `https://api.openai.com/v1` | Endpoint compatible OpenAI (OpenAI, DeepSeek, OpenRouter, Z.AI, vLLM, Ollama…) |
+| `LLM_API_KEY` | Non défini | Active les agents LLM ; sans clé, bascule en mode simulation |
+| `LLM_MODEL` | `gpt-6-luna` | Modèle utilisé par défaut pour tous les rôles sans surcharge |
+| `FINNHUB_API_KEY` | Non défini | Données fondamentales et actualités (repli `yfinance`) |
+| `OLOSTEP_API_KEY` | Non défini | Recherche web, scraping d'actualités et sentiment social |
+| `TAVILY_API_KEY` | Non défini | Fournisseur de recherche web alternatif pour l'agent Actualités |
+| `FIRECRAWL_API_KEY` | Non défini | Fournisseur de recherche/scraping web alternatif |
+| `BAKO_API_KEY` | Non défini | Prévisions TimesFM via Bako (sinon modèle *ridge* local sur `yfinance`) |
+| `ALPACA_API_KEY_ID` | Non défini | Clé **paper** Alpaca ; active le *paper trading* |
+| `ALPACA_TRADING_ENABLED` | `0` | Coupe-circuit pour l'envoi d'ordres simulés |
+| `TERMINAL_LOGGING` | `0` | `1` affiche les logs `INFO` détaillés et les requêtes `uvicorn` dans le terminal |
+| `APP_PORT` | `8000` | Port de `uv run app` (passe automatiquement au port libre suivant s'il est occupé) |
+| `AUTOMATION_*` | voir `.env.example` | Planification de l'autopilote, candidats, seuil de confiance, budget, webhook |
+| `WEBHOOK_URL` | Non défini | Requête POST texte envoyée à la fin de chaque session d'autopilote |
 
-Everything else (per-role models, cost overrides, token and retry bounds, risk
-caps, memory, backtest knobs):
-wiki [Configuration](https://github.com/kingabzpro/BetterTradingAgents/wiki/Configuration).
+## Sécurité
 
-## Security
-
-- Keys saved in Settings use the OS keychain ([keyring](https://pypi.org/project/keyring/)) when available. If it is unavailable, they are stored unencrypted in the local database and the app warns you.
-- Binds to `127.0.0.1` only; rejects non-loopback `Host` and cross-site `Origin` headers.
-- Paper only: the Alpaca client hardcodes `paper=True`; no live-trading path exists.
-- Found a vulnerability? Report it privately via [GitHub security advisories](https://github.com/kingabzpro/BetterTradingAgents/security/advisories/new) (see [SECURITY.md](SECURITY.md)); no public issues for exploitable findings.
+- Les clés saisies dans **Paramètres** utilisent le trousseau du système ([keyring](https://pypi.org/project/keyring/)) lorsqu'il est disponible (avec avertissement explicite si le trousseau est absent).
+- Écoute restreinte à `127.0.0.1` uniquement ; rejette les en-têtes `Host` non locaux et les requêtes `Origin` cross-site.
+- *Paper trading* uniquement : le client Alpaca impose `paper=True`, aucun chemin d'exécution réelle n'existe.
+- Pour signaler une faille de sécurité : utilisez les [GitHub security advisories](https://github.com/EdouardTeach/BetterTradingAgents/security/advisories/new) (voir [SECURITY.md](SECURITY.md)).
 
 ## API
 
-| Method | Route | Purpose |
+| Méthode | Route | Rôle |
 |:---:|---|---|
-| `POST` | `/api/analyze` | Start an analysis run |
-| `GET` | `/api/runs/{run_id}` | Run status and results |
-| `GET` | `/api/runs/{run_id}/events` | Live progress over SSE |
-| `POST` | `/api/runs/{run_id}/chat` | Follow-up chat with the manager |
-| `GET/POST` | `/api/settings` | Read and save settings (secrets masked) |
-| `GET` | `/api/broker/account` | Paper account state |
-| `POST` | `/api/broker/orders` | Place one paper order (explicit `confirm`) |
-| `GET` | `/api/broker/sync` | Reconciliation and drift state |
-| `POST` | `/api/automation/run` | Fire one autopilot session |
-| `GET` | `/api/health` | Configuration and provider status |
-
-Full schema and SSE catalog: wiki [API](https://github.com/kingabzpro/BetterTradingAgents/wiki/API).
+| `POST` | `/api/analyze` | Démarre une analyse |
+| `GET` | `/api/runs/{run_id}` | Statut et résultats d'une analyse |
+| `GET` | `/api/runs/{run_id}/events` | Progression temps réel en SSE |
+| `POST` | `/api/runs/{run_id}/chat` | Question complémentaire au gestionnaire |
+| `GET/POST` | `/api/settings` | Lecture et sauvegarde des paramètres (secrets masqués) |
+| `GET` | `/api/broker/account` | État du compte *paper* |
+| `POST` | `/api/broker/orders` | Soumet un ordre *paper* (`confirm` explicite requis) |
+| `GET` | `/api/broker/sync` | Réconciliation et dérive |
+| `POST` | `/api/automation/run` | Déclenche une session d'autopilote |
+| `GET` | `/api/health` | État de la configuration et des fournisseurs |
 
 ## Backtesting
 
-Replay past stock decisions and grade them against SPY after trading costs.
-Mock mode is free and deterministic; add `--llm` for real agents with a cost
-confirmation. No paper account is required.
+Rejouez des décisions passées et comparez-les au SPY après frais. Le mode simulation est gratuit et déterministe ; ajoutez `--llm` pour utiliser de vrais agents (avec confirmation de coût).
 
 ```bash
 uv run python -m app.backtest --tickers NVDA,AMD --start 2026-03-01 --end 2026-06-30
 ```
 
-**Backtest snapshot** (reproducible mock replay: 6 tickers, 2025-06 to
-2026-09, equal-weight accounting): the Fast profile compounded **+60.73%**
-vs a momentum baseline's **+19.46%** on identical dates and costs; holdout
-mean alpha **+3.45% per decision** (95% CI +0.7 to +6.6, the only tier
-whose interval excludes zero).
+**Instantané de backtest** (simulation reproductible sur 6 tickers, de 2025-06 à 2026-09, pondération égale) : le profil *Fast* a obtenu **+60,73 %** contre **+19,46 %** pour une référence momentum sur les mêmes dates et coûts ; alpha moyen *holdout* de **+3,45 % par décision** (IC 95 % +0,7 à +6,6). Les rapports sont enregistrés dans `backtests/`.
 
-**Every depth adds context:** Fast = 3 agents (price + forecast) · Pro = 7
-(+ news, debate) · Max = 10 (+ sentiment, debate judge; in live replay the
-judge cut drawdown by about a third). Returns do not separate the tiers at
-honest sample sizes; full tables, intervals, and repro commands live in
-the [Backtesting wiki](https://github.com/kingabzpro/BetterTradingAgents/wiki/Backtesting).
-
-> [!NOTE]
-> When does Max return worse results? In our paired mock replay, Max cost
-> **-2.08% per matched decision** vs Fast (95% CI -3.91 to -0.63, excludes
-> zero); in live replay its mean alpha was lowest of the three tiers but
-> statistically indistinguishable. This tracks independent research: a
-> 20-year study across 100+ stocks found LLM investing strategies
-> [statistically underperform the market](https://arxiv.org/abs/2505.07078),
-> and a contamination-free benchmark found
-> [most agents don't beat buy-and-hold](https://arxiv.org/abs/2510.02209):
-> more agents buy context and risk control, not alpha.
-
-Reports and reproducibility manifests go to `backtests/`.
-
-## Development
+## Développement
 
 ```bash
-uv run test         # fast offline suite
-uv run test all     # every group, including the browser smoke test
+uv run test         # suite de tests hors-ligne rapide
+uv run test all     # tous les tests, incluant le test navigateur
+uv run ruff check app scripts
 ```
 
-Check catalog: wiki [Testing](https://github.com/kingabzpro/BetterTradingAgents/wiki/Testing);
-module walkthrough: [Architecture](https://github.com/kingabzpro/BetterTradingAgents/wiki/Architecture).
+## Feuille de route
 
-## Roadmap
+L'avancement et les références de recherche sont détaillés dans le wiki d'origine : [Roadmap](https://github.com/kingabzpro/BetterTradingAgents/wiki/Roadmap).
 
-The plan, shipped status, and research anchors live in the wiki's
-[Roadmap](https://github.com/kingabzpro/BetterTradingAgents/wiki/Roadmap) page.
-
-## Disclaimer
+## Avertissement
 
 > [!WARNING]
-> BetterTradingAgents is an educational project, not investment advice. The portfolio is simulated;
-> nothing in this project executes real trades.
+> BetterTradingAgents est un projet éducatif, pas un conseil en investissement. Le portefeuille est simulé ; aucune fonctionnalité de ce projet n'exécute de transactions réelles.
 
-An improved and streamlined implementation inspired by
-[TradingAgents](https://github.com/TauricResearch/TradingAgents). Licensed under
-[MIT](LICENSE).
+Implémentation inspirée de [TradingAgents](https://github.com/TauricResearch/TradingAgents) et basée sur [kingabzpro/BetterTradingAgents](https://github.com/kingabzpro/BetterTradingAgents). Licence [MIT](LICENSE).
