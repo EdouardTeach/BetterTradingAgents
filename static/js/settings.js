@@ -17,16 +17,16 @@ let activeTab = localStorage.getItem("bta_settings_tab") || "";
 
 
 const SOURCE_TEXT = {
-  keychain: "OS keychain",
-  db: "local DB, unencrypted",
-  env: "from .env / environment",
-  "not set": "not set",
+  keychain: "trousseau du système",
+  db: "base locale, non chiffrée",
+  env: "depuis .env / environnement",
+  "not set": "non défini",
 };
 
 const ROLE_CARDS = {
-  manager: "Manager",
-  analysts: "Analysts",
-  debate: "Debate",
+  manager: "Gérant",
+  analysts: "Analystes",
+  debate: "Débat",
 };
 
 const ICONS = {
@@ -59,53 +59,53 @@ function groupVisible(group) {
 /* Sidebar grouping; keys match FIELD_GROUPS keys from the API. */
 const NAV = [
   {
-    caption: "Connections",
+    caption: "Connexions",
     items: [
       { key: "llm", label: "LLM" },
-      { key: "llm_roles", label: "Role models" },
-      { key: "providers", label: "Providers" },
+      { key: "llm_roles", label: "Modèles par rôle" },
+      { key: "providers", label: "Fournisseurs" },
     ],
   },
   {
-    caption: "Research",
+    caption: "Recherche",
     items: [
-      { key: "analysis", label: "Analysis" },
-      { key: "risk", label: "Risk" },
-      { key: "memory", label: "Memory" },
+      { key: "analysis", label: "Analyse" },
+      { key: "risk", label: "Risque" },
+      { key: "memory", label: "Mémoire" },
     ],
   },
   {
-    caption: "Paper trading",
+    caption: "Trading simulé",
     items: [
       { key: "alpaca", label: "Alpaca" },
-      { key: "autopilot", label: "Autopilot" },
+      { key: "autopilot", label: "Pilote automatique" },
     ],
   },
   {
-    caption: "Operations",
+    caption: "Opérations",
     items: [
-      { key: "ops", label: "Operations" },
+      { key: "ops", label: "Opérations" },
     ],
   },
   {
-    caption: "Experimentation",
+    caption: "Expérimentation",
     items: [
-      { key: "experimental", label: "Experimentation" },
+      { key: "experimental", label: "Expérimentation" },
     ],
   },
 ];
 
 const BLURBS = {
-  llm: "The OpenAI-compatible endpoint every agent calls.",
-  llm_roles: "Per-role overrides set a model for a whole role; per-agent sections below override one agent. Everything empty = the global LLM for all.",
-  providers: "Optional market-data sources; each falls back gracefully without a key.",
-  analysis: "How much research one analysis runs.",
-  risk: "Guard rails applied to every BUY, as shares of equity.",
-  memory: "How past decisions are graded and reused.",
-  alpaca: "Your Alpaca paper account; paper-only, no live trading.",
-  autopilot: "Scheduled research-and-trade sessions on your paper account.",
-  ops: "Scheduled backups of the portfolio database; the snapshot also runs at startup.",
-  experimental: "Retired UIs behind an opt-in; off for everyone by default.",
+  llm: "Le point d'accès compatible OpenAI appelé par chaque agent.",
+  llm_roles: "Les réglages par rôle fixent un modèle pour tout un rôle ; les sections par agent ci-dessous en ciblent un seul. Tout vide = le LLM global pour tous.",
+  providers: "Sources de données de marché optionnelles ; chacune bascule sur une alternative sans clé.",
+  analysis: "Quantité de recherche effectuée par une analyse.",
+  risk: "Garde-fous appliqués à chaque ACHAT, en part du capital.",
+  memory: "Comment les décisions passées sont évaluées et réutilisées.",
+  alpaca: "Votre compte Alpaca simulé ; simulation uniquement, pas de trading réel.",
+  autopilot: "Sessions programmées de recherche et de trading sur votre compte simulé.",
+  ops: "Sauvegardes programmées de la base du portefeuille ; un instantané est aussi pris au démarrage.",
+  experimental: "Anciennes interfaces derrière une option ; désactivé par défaut.",
 };
 
 function allFields(payload) {
@@ -136,8 +136,8 @@ function fieldInput(field) {
   }
   if (field.secret) {
     return `<input type="password" id="${id}"${disabled} data-name="${esc(field.name)}" autocomplete="off" ` +
-      `placeholder="${field.configured ? "unchanged" : "not set"}" aria-label="${esc(field.label)}">` +
-      `<button type="button" class="reveal-btn" data-reveal="${esc(field.name)}" aria-label="Show or hide ${esc(field.label)}">Show</button>`;
+      `placeholder="${field.configured ? "inchangé" : "non défini"}" aria-label="${esc(field.label)}">` +
+      `<button type="button" class="reveal-btn" data-reveal="${esc(field.name)}" aria-label="Afficher ou masquer ${esc(field.label)}">Afficher</button>`;
   }
   const type = field.type === "int" || field.type === "float" ? "number" : "text";
   const changedClass = String(field.value) !== String(field.default) ? ` class="changed"` : "";
@@ -156,20 +156,20 @@ function fieldRow(field) {
     extra =
       `<span class="source-chip ${chipClass}" data-source="${esc(field.name)}">${SOURCE_TEXT[field.source] || field.source}</span>` +
       (field.configured && !field.locked
-        ? `<label class="clear-secret"><input type="checkbox" data-clear="${esc(field.name)}">clear</label>`
+        ? `<label class="clear-secret"><input type="checkbox" data-clear="${esc(field.name)}">effacer</label>`
         : "");
   } else if (field.locked) {
     extra = `<span class="source-chip env">${SOURCE_TEXT.env}</span>`;
   } else if (String(originals[field.name]) !== String(field.default)) {
-    extra = `<span class="source-chip env">changed</span>`;
+    extra = `<span class="source-chip env">modifié</span>`;
   }
-  const hintText = field.locked ? `${field.hint || ""} Edit ${field.env} in .env or the environment and restart to change this value.` : field.hint;
+  const hintText = field.locked ? `${field.hint || ""} Modifiez ${field.env} dans .env ou l'environnement puis redémarrez pour changer cette valeur.` : field.hint;
   const hint = hintText ? `<span class="field-hint">${esc(hintText)}</span>` : "";
   /* The env var moves into the tooltip; the visible line shows a concrete
      example value so users know what the field expects. */
   const codeLine = field.example
-    ? `<code title="Env var: ${esc(field.env)}">e.g. ${esc(field.example)}</code>`
-    : `<code title="Env var: ${esc(field.env)}">${esc(field.env)}</code>`;
+    ? `<code title="Variable d'env : ${esc(field.env)}">ex. ${esc(field.example)}</code>`
+    : `<code title="Variable d'env : ${esc(field.env)}">${esc(field.env)}</code>`;
   return `
     <div class="field-row">
       <div class="field-label">
@@ -215,13 +215,13 @@ function autopilotRow() {
   return `
     <div class="field-row">
       <div class="field-label">
-        <label for="f-autopilot-enabled">Autopilot enabled</label>
-        <span class="field-hint">Same switch as the portfolio page; it lives in the database, so Reset leaves it alone.</span>
+        <label for="f-autopilot-enabled">Pilote automatique activé</label>
+        <span class="field-hint">Même interrupteur que la page portefeuille ; il est dans la base, donc la réinitialisation n'y touche pas.</span>
         <code>automation_state (DB)</code>
       </div>
       <div class="field-input">
-        <input type="checkbox" id="f-autopilot-enabled"${autopilot.enabled ? " checked" : ""} aria-label="Autopilot enabled">
-        <span class="bool-label">Sessions also need the Alpaca account and guard rails below.</span>
+        <input type="checkbox" id="f-autopilot-enabled"${autopilot.enabled ? " checked" : ""} aria-label="Pilote automatique activé">
+        <span class="bool-label">Les sessions nécessitent aussi le compte Alpaca et les garde-fous ci-dessous.</span>
       </div>
     </div>`;
 }
@@ -294,7 +294,7 @@ function updateNavDots() {
   const fields = allFields(spec);
   const llmOn = fields.llm_api_key.configured;
   setDot("llm", llmOn ? "ok" : "bad",
-    llmOn ? `Agents live on ${fields.llm_model.value}` : "No LLM key: the app runs in mock mode");
+    llmOn ? `Agents actifs sur ${fields.llm_model.value}` : "Aucune clé LLM : l'app tourne en mode simulé");
 
   const roleNames = ["llm_model_manager", "llm_model_analysts", "llm_model_debate",
     "llm_base_url_manager", "llm_base_url_analysts", "llm_base_url_debate",
@@ -303,22 +303,38 @@ function updateNavDots() {
     ? fields[name].configured
     : String(fields[name].value || "").trim() !== "").length;
   setDot("llm_roles", roleCount ? "ok" : "off",
-    roleCount ? `${roleCount} per-role override${roleCount === 1 ? "" : "s"} set` : "Every role uses the global LLM");
+    roleCount ? `${roleCount} réglage${roleCount === 1 ? "" : "s"} par rôle défini${roleCount === 1 ? "" : "s"}` : "Chaque rôle utilise le LLM global");
 
-  const missing = [["finnhub_api_key", "Finnhub"], ["olostep_api_key", "Olostep"], ["bako_api_key", "Bako"]]
-    .filter(([name]) => !fields[name].configured)
-    .map(([, label]) => label);
-  if (missing.length === 0) setDot("providers", "ok", "All three providers connected");
-  else if (missing.length === 3) setDot("providers", "off", "No optional providers; built-in fallbacks in use");
-  else setDot("providers", "warn", `Not set: ${missing.join(", ")}`);
+  const finnhubOn = fields.finnhub_api_key.configured;
+  const newsSearchName = fields.olostep_api_key.configured
+    ? "Olostep"
+    : fields.tavily_api_key.configured
+      ? "Tavily"
+      : fields.firecrawl_api_key.configured
+        ? "Firecrawl"
+        : "";
+  const bakoOn = fields.bako_api_key.configured;
+  const anyProvider = finnhubOn || Boolean(newsSearchName) || bakoOn;
+  if (!anyProvider) {
+    setDot("providers", "off", "Aucun fournisseur optionnel ; alternatives intégrées utilisées");
+  } else if (finnhubOn && newsSearchName) {
+    setDot("providers", "ok", bakoOn
+      ? `Fournisseurs actifs : Finnhub, ${newsSearchName}, Bako`
+      : `Fournisseurs actifs : Finnhub, ${newsSearchName} (prévisions locales actives)`);
+  } else {
+    const missing = [];
+    if (!finnhubOn) missing.push("Finnhub");
+    if (!newsSearchName) missing.push("Recherche actualités (Olostep/Tavily/Firecrawl)");
+    setDot("providers", "warn", `Non défini : ${missing.join(", ")}`);
+  }
 
   const alpacaOn = fields.alpaca_api_key_id.configured && fields.alpaca_api_secret_key.configured;
-  if (!alpacaOn) setDot("alpaca", "bad", "Not connected: paper trading stays dormant");
-  else if (!fields.alpaca_trading_enabled.value) setDot("alpaca", "warn", "Connected, but read-only (kill switch off)");
-  else setDot("alpaca", "ok", "Paper account connected, submissions allowed");
+  if (!alpacaOn) setDot("alpaca", "bad", "Non connecté : le trading simulé reste inactif");
+  else if (!fields.alpaca_trading_enabled.value) setDot("alpaca", "warn", "Connecté, mais en lecture seule (interrupteur coupé)");
+  else setDot("alpaca", "ok", "Compte simulé connecté, ordres autorisés");
 
   setDot("autopilot", autopilot && autopilot.enabled ? "ok" : "off",
-    autopilot && autopilot.enabled ? "Autopilot sessions are on" : "Autopilot sessions are off");
+    autopilot && autopilot.enabled ? "Les sessions du pilote automatique sont actives" : "Les sessions du pilote automatique sont désactivées");
 }
 
 /* ---- dirty tracking ---------------------------------------------------------------- */
@@ -358,8 +374,8 @@ function collectChanges() {
 function updateDirty() {
   const { names } = collectChanges();
   $("dirty-note").textContent = names.length
-    ? `${names.length} unsaved change${names.length === 1 ? "" : "s"}`
-    : "No changes";
+    ? `${names.length} modification${names.length === 1 ? "" : "s"} non enregistrée${names.length === 1 ? "" : "s"}`
+    : "Aucune modification";
   $("save-btn").disabled = names.length === 0;
 }
 
@@ -372,14 +388,14 @@ async function setAutopilot(enabled) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled }),
     });
-    if (!response.ok) throw new Error(`failed (${response.status})`);
+    if (!response.ok) throw new Error(`échec (${response.status})`);
     autopilot = await response.json();
     $("f-autopilot-enabled").checked = autopilot.enabled;
     updateNavDots();
-    showToast(autopilot.enabled ? "Autopilot enabled" : "Autopilot disabled");
+    showToast(autopilot.enabled ? "Pilote automatique activé" : "Pilote automatique désactivé");
   } catch (error) {
     $("f-autopilot-enabled").checked = !enabled;
-    showToast(`Could not update autopilot: ${error.message}`, true);
+    showToast(`Impossible de mettre à jour le pilote automatique : ${error.message}`, true);
   }
 }
 
@@ -393,24 +409,24 @@ async function save() {
       body: JSON.stringify({ values, clear_secrets: clears }),
     });
     const body = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(body?.detail || `failed (${response.status})`);
-    const cleared = clears.length ? `; cleared ${clears.length}` : "";
-    showToast(`Settings saved and applied${cleared}`);
+    if (!response.ok) throw new Error(body?.detail || `échec (${response.status})`);
+    const cleared = clears.length ? `; ${clears.length} effacé(s)` : "";
+    showToast(`Paramètres enregistrés et appliqués${cleared}`);
     render(body);
   } catch (error) {
-    showToast(`Could not save settings: ${error.message}`, true);
+    showToast(`Impossible d'enregistrer les paramètres : ${error.message}`, true);
   }
 }
 
 async function resetToDefaults() {
-  if (!window.confirm("Reset every setting to its .env default? Saved keys are removed from the OS keychain.")) return;
+  if (!window.confirm("Rétablir tous les paramètres aux valeurs par défaut de .env ? Les clés enregistrées seront retirées du trousseau du système.")) return;
   try {
     const response = await fetch("/api/settings/reset", { method: "POST" });
-    if (!response.ok) throw new Error(`failed (${response.status})`);
-    showToast("Settings reset to .env defaults");
+    if (!response.ok) throw new Error(`échec (${response.status})`);
+    showToast("Paramètres rétablis aux valeurs par défaut de .env");
     render(await response.json());
   } catch (error) {
-    showToast(`Could not reset settings: ${error.message}`, true);
+    showToast(`Impossible de rétablir les paramètres : ${error.message}`, true);
   }
 }
 
@@ -441,7 +457,7 @@ function wireEvents() {
     const input = $(inputId(reveal.dataset.reveal));
     const show = input.type === "password";
     input.type = show ? "text" : "password";
-    reveal.textContent = show ? "Hide" : "Show";
+    reveal.textContent = show ? "Masquer" : "Afficher";
   });
   $("settings-nav").addEventListener("click", (event) => {
     const item = event.target.closest("[data-tab]");
@@ -470,7 +486,7 @@ async function load() {
     autopilot = automationStatus;
     render(payload);
   } catch (error) {
-    $("dirty-note").textContent = `Could not load settings: ${error.message}`;
+    $("dirty-note").textContent = `Impossible de charger les paramètres : ${error.message}`;
   }
 }
 

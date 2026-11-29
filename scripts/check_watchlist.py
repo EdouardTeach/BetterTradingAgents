@@ -215,8 +215,8 @@ async def checks() -> None:
 
         page = await client.get("/watchlist")
         assert page.status_code == 200
-        assert "Watched tickers" in page.text
-        assert "Analyze selected" in page.text
+        assert "Tickers suivis" in page.text
+        assert "Analyser la sélection" in page.text
 
         cleared = await client.delete(
             "/api/watchlist", headers={"X-Client-ID": OWNER}

@@ -39,26 +39,26 @@ def render_nav(active: str, features: dict[str, bool]) -> str:
     parts: list[str] = []
     if active == "home":
         parts.append(
-            '<span id="mode-chip" class="chip hidden" aria-label="Mock mode: agents use rule-based fallbacks">mock mode</span>'
+            '<span id="mode-chip" class="chip hidden" aria-label="Mode simulé : les agents utilisent des règles de secours">mode simulé</span>'
         )
         parts.append(
-            '<span id="incognito-chip" class="chip incognito hidden" aria-label="Incognito mode on: market-only analysis, nothing saved">incognito</span>'
+            '<span id="incognito-chip" class="chip incognito hidden" aria-label="Mode incognito actif : analyse du marché seul, rien d’enregistré">incognito</span>'
         )
-    links = [("home", "Home", "/"), ("history", "History", "/history")]
+    links = [("home", "Accueil", "/"), ("history", "Historique", "/history")]
     links += [
         (key, label, href) for key, label, href in FEATURE_LINKS if features.get(key)
     ]
-    links += [("trades", "Trades", "/portfolio"), ("settings", "Settings", "/settings")]
+    links += [("trades", "Trades", "/portfolio"), ("settings", "Paramètres", "/settings")]
     for key, label, href in links:
         classes = "nav-link" + (" nav-settings" if key == "settings" else "")
         current = ""
         if key == active:
             classes += " active"
             current = ' aria-current="page"'
-        inner = f"{_GEAR_SVG}<span>Settings</span>" if key == "settings" else label
+        inner = f"{_GEAR_SVG}<span>Paramètres</span>" if key == "settings" else label
         parts.append(f'<a href="{href}" class="{classes}"{current}>{inner}</a>')
     body = "\n        ".join(parts)
-    return f'<nav aria-label="Primary navigation">\n        {body}\n      </nav>'
+    return f'<nav aria-label="Navigation principale">\n        {body}\n      </nav>'
 
 
 def render_page(filename: str, active: str, features: dict[str, bool]) -> HTMLResponse:

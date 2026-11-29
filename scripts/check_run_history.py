@@ -121,7 +121,7 @@ async def checks() -> None:
         assert detail.status_code == 200
         assert detail.json()["results"]["TSLA"]["company_name"] == "Tesla, Inc."
         page = await client.get("/history")
-        assert page.status_code == 200 and "Analysis runs" in page.text
+        assert page.status_code == 200 and "Analyses enregistrées" in page.text
         cleared = await client.delete(
             "/api/runs", headers={"X-Client-ID": "device_history_test"}
         )

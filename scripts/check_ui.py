@@ -100,15 +100,15 @@ print("module imports resolve OK")
 # ---- server-rendered nav: links, active state, chips, feature toggles ----------
 client = TestClient(app, base_url="http://127.0.0.1")
 
-for path, label in (("/", "Home"), ("/history", "History"), ("/portfolio", "Trades"), ("/settings", "Settings")):
+for path, label in (("/", "Accueil"), ("/history", "Historique"), ("/portfolio", "Trades"), ("/settings", "Paramètres")):
     response = client.get(path)
     assert response.status_code == 200, (path, response.status_code)
     text = response.text
-    assert text.count('aria-label="Primary navigation"') == 1, path
+    assert text.count('aria-label="Navigation principale"') == 1, path
     assert text.count('aria-current="page"') == 1, path
     current = re.search(r'<a [^>]*aria-current="page"[^>]*>(.*?)</a>', text, re.S)
     assert current and label in current.group(1), (path, label)
-    nav = re.search(r'<nav aria-label="Primary navigation">(.*?)</nav>', text, re.S).group(1)
+    nav = re.search(r'<nav aria-label="Navigation principale">(.*?)</nav>', text, re.S).group(1)
     links = re.findall(r'<a href="([^"]+)"', nav)
     assert links == ["/", "/history", "/portfolio", "/settings"], (path, links)
     if path == "/":
@@ -122,7 +122,7 @@ settings.experimental_features = True
 settings.feature_watchlist = True
 try:
     nav = re.search(
-        r'<nav aria-label="Primary navigation">(.*?)</nav>', client.get("/").text, re.S
+        r'<nav aria-label="Navigation principale">(.*?)</nav>', client.get("/").text, re.S
     ).group(1)
     links = re.findall(r'<a href="([^"]+)"', nav)
     assert links == ["/", "/history", "/watchlist", "/portfolio", "/settings"], links
@@ -131,7 +131,7 @@ try:
 finally:
     settings.experimental_features = False
     settings.feature_watchlist = False
-nav = re.search(r'<nav aria-label="Primary navigation">(.*?)</nav>', client.get("/").text, re.S).group(1)
+nav = re.search(r'<nav aria-label="Navigation principale">(.*?)</nav>', client.get("/").text, re.S).group(1)
 assert 'href="/watchlist"' not in nav
 assert client.get("/watchlist").status_code == 404
 print("feature-gated nav OK: watchlist link + route appear and vanish with the toggle")

@@ -90,8 +90,8 @@ async def checks() -> None:
             'id="filter-chips"',
             'id="filter-count"',
             'id="history-no-match"',
-            ">Clear filters<",
-            ">Filters<",
+            ">Effacer les filtres<",
+            ">Filtres<",
         ):
             assert marker in text, f"runs page missing: {marker}"
         print("runs page filter bar OK")
@@ -107,7 +107,7 @@ async def checks() -> None:
             'id="orders-table"',
             'id="perf-table"',
             'id="download-csv"',
-            "Download CSV",
+            "Télécharger en CSV",
         ):
             assert marker in text, f"portfolio page missing: {marker}"
         print("portfolio page paper view OK")
