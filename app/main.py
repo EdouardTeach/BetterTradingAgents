@@ -22,9 +22,11 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 
 from app import accuracy, automation, backup, broker, calibration, chat, memory, metrics, migrations, pages, settings_store, watchlist
+from app import economists, teacher
 from app.config import settings
 from app.discovery import discover_stocks
 from app.models import (
+    EconomistsResponse,
     AccuracyReport,
     AnalysisRequest,
     AnalysisResponse,
@@ -50,6 +52,8 @@ from app.models import (
     WatchlistAddResponse,
     WatchlistItem,
     WatchlistUpdateRequest,
+    ExplainRequest,
+    ExplainResponse,
 )
 from app.outlook import DEFAULT_OUTLOOK, Outlook
 from app.redact import redact
@@ -131,34 +135,6 @@ async def owner_gate(request, call_next):
 
 
 @app.middleware("http")
-async def local_only_guard(request, call_next):
-    """Drive-by protection for a localhost app (settings hold real API keys).
-
-    A malicious page in the user's browser can reach http://127.0.0.1:8000
-    even though nothing is exposed to the network: DNS rebinding makes an
-    attacker site resolve here, and cross-site form/fetch POSTs carry an
-    Origin header naming the attacker. So: the socket peer must be loopback
-    (unspoofable, and the real boundary while the server binds 127.0.0.1),
-    the Host header must be loopback, and any Origin must be this app's own
-    origin. Same-origin fetches, same-page navigation, and header-less curl
-    are unaffected.
-    """
-    peer = request.client.host if request.client else None
-    if _peer_is_remote(peer):
-        return PlainTextResponse("forbidden: non-loopback client", status_code=403)
-    host = (request.headers.get("host") or "").lower()
-    if not host:
-        return PlainTextResponse("forbidden: missing Host header", status_code=403)
-    hostname = host[host.index("[") + 1 : host.index("]")] if host.startswith("[") else host.rsplit(":", 1)[0]
-    if hostname not in ("127.0.0.1", "localhost", "::1"):
-        return PlainTextResponse("forbidden: non-loopback Host", status_code=403)
-    origin = request.headers.get("origin")
-    if origin and _origin_authority(origin) != host:
-        return PlainTextResponse("forbidden: cross-origin request", status_code=403)
-    return await call_next(request)
-
-
-@app.middleware("http")
 async def revalidate_assets(request, call_next):
     """Every response revalidates: no stale UI mixes, no manual version bumps.
 
@@ -233,6 +209,28 @@ async def rate_limit(request, call_next):
             headers={"Retry-After": str(retry_after)},
         )
     _rate_buckets[key] = (tokens - 1.0, now)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def local_only_guard(request, call_next):
+    """Drive-by protection for a localhost app (settings hold real API keys).
+
+    Registered after rate_limit so attacker Host/Origin probes fail with 403
+    immediately instead of draining the loopback rate-limit buckets.
+    """
+    peer = request.client.host if request.client else None
+    if _peer_is_remote(peer):
+        return PlainTextResponse("forbidden: non-loopback client", status_code=403)
+    host = (request.headers.get("host") or "").lower()
+    if not host:
+        return PlainTextResponse("forbidden: missing Host header", status_code=403)
+    hostname = host[host.index("[") + 1 : host.index("]")] if host.startswith("[") else host.rsplit(":", 1)[0]
+    if hostname not in ("127.0.0.1", "localhost", "::1"):
+        return PlainTextResponse("forbidden: non-loopback Host", status_code=403)
+    origin = request.headers.get("origin")
+    if origin and _origin_authority(origin) != host:
+        return PlainTextResponse("forbidden: cross-origin request", status_code=403)
     return await call_next(request)
 
 
@@ -741,6 +739,75 @@ async def manager_chat(
         raise HTTPException(status_code=503, detail=f"manager chat failed: {redact(str(exc))}") from exc
     return ManagerChatResponse(
         ticker=ticker, answer=answer, mock_mode=not settings.llm_configured
+    )
+
+
+@app.post("/api/runs/{run_id}/explain", response_model=ExplainResponse)
+async def explain_run(
+    run_id: str,
+    request: ExplainRequest,
+    client_id: str | None = Header(default=None, alias="X-Client-ID"),
+):
+    """Explication vulgarisée de la décision d'un ticker."""
+    ticker = request.ticker.strip().upper()
+    if not TICKER_RE.match(ticker):
+        raise HTTPException(status_code=400, detail="invalid ticker symbol")
+    await _require_run_owner(run_id, client_id)
+    status = await store.get_status(run_id)
+    if status is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    analysis = status.results.get(ticker)
+    if analysis is None:
+        raise HTTPException(status_code=404, detail=f"ticker {ticker} not in this run")
+    if analysis.error:
+        raise HTTPException(
+            status_code=409,
+            detail=f"analysis for {ticker} failed; there is nothing to explain",
+        )
+    run = store.get(run_id)
+    try:
+        explanation = await teacher.explain_analysis(
+            analysis, incognito=bool(run and run.incognito)
+        )
+    except Exception as exc:  # noqa: BLE001 - surfaced as a retryable 503
+        raise HTTPException(status_code=503, detail=f"explain failed: {redact(str(exc))}") from exc
+    return ExplainResponse(
+        ticker=ticker, explanation=explanation, mock_mode=not settings.llm_configured
+    )
+
+
+@app.post("/api/runs/{run_id}/economists", response_model=EconomistsResponse)
+async def economists_run(
+    run_id: str,
+    request: ExplainRequest,
+    client_id: str | None = Header(default=None, alias="X-Client-ID"),
+):
+    """Débat entre écoles économiques à propos d’un ticker analysé."""
+    ticker = request.ticker.strip().upper()
+    if not TICKER_RE.match(ticker):
+        raise HTTPException(status_code=400, detail="invalid ticker symbol")
+    await _require_run_owner(run_id, client_id)
+    status = await store.get_status(run_id)
+    if status is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    analysis = status.results.get(ticker)
+    if analysis is None:
+        raise HTTPException(status_code=404, detail=f"ticker {ticker} not in this run")
+    if analysis.error:
+        raise HTTPException(
+            status_code=409,
+            detail=f"analysis for {ticker} failed; there is nothing to explain",
+        )
+    run = store.get(run_id)
+    try:
+        debate = await economists.economist_debate(
+            analysis, incognito=bool(run and run.incognito)
+        )
+    except Exception as exc:  # noqa: BLE001 - surfaced as a retryable 503
+        raise HTTPException(status_code=503, detail=f"economists failed: {redact(str(exc))}") from exc
+    return EconomistsResponse(
+        ticker=ticker, opinions=debate["opinions"], synthesis=debate["synthesis"],
+        mock_mode=not settings.llm_configured
     )
 
 

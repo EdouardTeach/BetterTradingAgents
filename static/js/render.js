@@ -11,6 +11,8 @@ import { attachPaperOrder } from "./broker-actions.js";
 import { loadPriceChart } from "./price-chart.js";
 import { retryTicker } from "./tickers.js";
 import { sendChatMessage, setChatOpen, toggleChat } from "./chat.js";
+import { toggleTeacher } from "./teacher.js";
+import { toggleEconomists } from "./economists.js";
 import {
   $, decisionBadge, escapeAttr, escapeHtml, fmtCostUsd, fmtUsd, formatDate, formatDateTime, safeUrl,
 } from "./util.js";
@@ -466,6 +468,18 @@ export function renderResultCard(analysis) {
       ${runMeta}
     </div>
     ${analysis.error ? "" : `
+    <div class="teacher">
+      <button class="chat-toggle teacher-toggle" id="teacher-toggle-${ticker}" type="button" aria-expanded="false" aria-controls="teacher-panel-${ticker}"><span class="chat-toggle-icon" aria-hidden="true">🎓</span>Expliquer simplement</button>
+      <div class="teacher-panel" id="teacher-panel-${ticker}" hidden>
+        <div class="teacher-body" id="teacher-body-${ticker}" aria-live="polite"></div>
+      </div>
+    </div>
+<div class="teacher economists">
+  <button class="chat-toggle teacher-toggle" id="economists-toggle-${ticker}" type="button" aria-expanded="false" aria-controls="economists-panel-${ticker}"><span class="chat-toggle-icon" aria-hidden="true">🏛️</span>Débat d’économistes</button>
+  <div class="teacher-panel" id="economists-panel-${ticker}" hidden>
+    <div class="teacher-body" id="economists-body-${ticker}" aria-live="polite"></div>
+  </div>
+</div>
     <div class="chat-block">
       <button class="chat-toggle" id="chat-toggle-${ticker}" type="button" aria-expanded="false" aria-controls="chat-panel-${ticker}">
         <span class="chat-toggle-icon" aria-hidden="true">${ICONS.manager}</span>Chat with Portfolio Manager
@@ -524,6 +538,8 @@ export function renderResultCard(analysis) {
   }
   if (!analysis.error) {
     $(`chat-toggle-${ticker}`).addEventListener("click", () => toggleChat(ticker));
+    $(`teacher-toggle-${ticker}`).addEventListener("click", () => toggleTeacher(ticker));
+    $(`economists-toggle-${ticker}`).addEventListener("click", () => toggleEconomists(ticker));
     $(`chat-form-${ticker}`).addEventListener("submit", (event) => {
       event.preventDefault();
       sendChatMessage(ticker);

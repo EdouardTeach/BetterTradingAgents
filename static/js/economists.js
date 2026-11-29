@@ -1,0 +1,60 @@
+import { CLIENT_ID_KEY } from "./constants.js";
+import { state } from "./state.js";
+import { $, escapeHtml, getClientId, showToast } from "./util.js";
+
+const cache = new Map();
+
+function renderOpinionText(text) {
+  // Escape first, then allow only the limited **bold** convention.
+  return escapeHtml(text || "")
+    .replace(/\*\*(.+?)\*\*/gs, "<strong>$1</strong>")
+    .replace(/\n/g, "<br>");
+}
+
+function renderDebate(debate) {
+  const opinions = Array.isArray(debate?.opinions) ? debate.opinions : [];
+  const cards = opinions.map((opinion) => `
+    <article class="economist-card">
+      <h4>${escapeHtml(opinion.label || opinion.school || "École économique")}</h4>
+      <p>${renderOpinionText(opinion.text)}</p>
+    </article>`).join("");
+  const synthesis = debate?.synthesis
+    ? `<section class="economist-synthesis"><h4>Synthèse</h4><p>${renderOpinionText(debate.synthesis)}</p></section>`
+    : "";
+  return `${cards}${synthesis}` || "<p>Aucun avis n’a été renvoyé.</p>";
+}
+
+export async function toggleEconomists(ticker) {
+  const panel = $(`economists-panel-${ticker}`);
+  const button = $(`economists-toggle-${ticker}`);
+  const body = $(`economists-body-${ticker}`);
+  if (!panel || !button || !body) return;
+
+  const isOpen = !panel.hidden;
+  panel.hidden = isOpen;
+  button.setAttribute("aria-expanded", String(!isOpen));
+  if (isOpen || cache.has(ticker)) return;
+
+  body.innerHTML = '<p class="teacher-loading">Les économistes débattent…</p>';
+  try {
+    const response = await fetch(`/api/runs/${encodeURIComponent(state.runId)}/economists`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Client-ID": getClientId(CLIENT_ID_KEY),
+      },
+      body: JSON.stringify({ ticker }),
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.detail || response.statusText || `HTTP ${response.status}`);
+    }
+    const debate = await response.json();
+    cache.set(ticker, debate);
+    body.innerHTML = renderDebate(debate);
+  } catch (error) {
+    const message = error?.message || String(error);
+    body.textContent = "";
+    showToast(`Impossible d'obtenir le débat : ${message}`);
+  }
+}

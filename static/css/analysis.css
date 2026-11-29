@@ -549,6 +549,11 @@
 .chat-toggle:hover { border-color: var(--accent); background: rgba(16, 201, 115, 0.12); }
 .chat-toggle[aria-expanded="true"] { color: #d9f5e4; border-color: var(--accent); background: rgba(16, 201, 115, 0.16); }
 .chat-toggle-icon { display: inline-flex; color: var(--ok); }
+.teacher { padding: 0 20px 12px; }
+.teacher-panel { margin-top: 10px; padding: 12px 16px; border-left: 3px solid var(--accent); background: rgba(16, 201, 115, 0.08); border-radius: 6px; }
+.teacher-body p { margin: 0 0 10px; line-height: 1.6; }
+.teacher-body p:last-child { margin-bottom: 0; }
+.teacher-loading { opacity: 0.7; font-style: italic; }
 .chat-panel {
   margin-top: 12px; padding: 12px; border-radius: 12px;
   border: 1px solid var(--border); background: rgba(0, 0, 0, 0.25);
@@ -643,6 +648,8 @@
   .chat-block { padding: 0 14px 16px; }
   .chat-msg { max-width: 100%; }
   .chat-toggle { width: 100%; justify-content: center; min-height: 44px; }
+  .teacher { padding: 0 14px 12px; }
+  .teacher-toggle { width: 100%; justify-content: center; min-height: 44px; }
   .chat-send { min-height: 44px; }
   .chip-btn, .seg-btn, .tag-add-btn { min-height: 44px; }
 }
@@ -771,3 +778,9 @@
   letter-spacing: 0.1em; text-transform: uppercase;
 }
 .stage-row:first-child { margin-top: 4px; }
+
+/* Economist debate cards */
+.economist-card, .economist-synthesis { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--border, rgba(255,255,255,.14)); border-radius: 8px; background: rgba(16, 201, 115, 0.045); }
+.economist-card h4, .economist-synthesis h4 { margin: 0 0 7px; color: var(--accent, #10c973); font-size: .98rem; }
+.economist-card p, .economist-synthesis p { margin: 0; line-height: 1.6; }
+.economist-synthesis { border-left: 3px solid var(--accent, #10c973); background: rgba(16, 201, 115, 0.09); }

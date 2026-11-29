@@ -313,6 +313,30 @@ class ChatMessage(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
 
 
+class ExplainRequest(BaseModel):
+    ticker: str
+
+
+class ExplainResponse(BaseModel):
+    ticker: str
+    explanation: str
+    cached: bool = False
+    mock_mode: bool = False
+
+
+class EconomistOpinion(BaseModel):
+    school: str
+    label: str
+    text: str
+
+
+class EconomistsResponse(BaseModel):
+    ticker: str
+    opinions: list[EconomistOpinion]
+    synthesis: str = ""
+    mock_mode: bool = False
+
+
 class ManagerChatRequest(BaseModel):
     """A follow-up question about one ticker of a finished run."""
 
